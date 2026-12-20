@@ -1,0 +1,29 @@
+{
+  "id": "artifact-label",
+  "title": "Report labels differ across CI runners",
+  "issue": "Use the report filename as its label on Windows and Linux. Keep dotted names intact and omit a trailing .json extension.",
+  "file": "artifact_labels.py",
+  "candidates": [
+    {
+      "id": "A",
+      "old": "filename = path.rsplit(\"/\", 1)[-1]\n    return filename.split(\".\", 1)[0]",
+      "new": "filename = path.replace(\"\\\\\", \"/\").rsplit(\"/\", 1)[-1]\n    return filename.rsplit(\".\", 1)[0]"
+    },
+    {
+      "id": "B",
+      "old": "filename = path.rsplit(\"/\", 1)[-1]\n    return filename.split(\".\", 1)[0]",
+      "new": "filename = path.replace(\"\\\\\", \"/\").rsplit(\"/\", 1)[-1]\n    return filename.removesuffix(\".json\")"
+    },
+    {
+      "id": "C",
+      "old": "filename = path.rsplit(\"/\", 1)[-1]\n    return filename.split(\".\", 1)[0]",
+      "new": "filename = path.rsplit(\"/\", 1)[-1]\n    return filename.removesuffix(\".json\")"
+    },
+    {
+      "id": "D",
+      "old": "filename = path.rsplit(\"/\", 1)[-1]\n    return filename.split(\".\", 1)[0]",
+      "new": "filename = path.replace(\"\\\\\", \"/\").rsplit(\"/\", 1)[-1]\n    return filename.replace(\".json\", \"\")"
+    }
+  ],
+  "expected": "B"
+}

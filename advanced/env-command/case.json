@@ -1,0 +1,29 @@
+{
+  "id": "env-command",
+  "title": "Workflow launcher forwards annotation text",
+  "issue": "Parse a workflow argument line with shlex quoting. Unquoted comment markers end the arguments even inside a word. Preserve quoted text, escaped markers and empty arguments.",
+  "file": "launch.py",
+  "candidates": [
+    {
+      "id": "A",
+      "old": "shlex.split(line)",
+      "new": "shlex.split(line.partition(\"#\")[0])"
+    },
+    {
+      "id": "B",
+      "old": "shlex.split(line)",
+      "new": "shlex.split(line, comments=True)"
+    },
+    {
+      "id": "C",
+      "old": "shlex.split(line)",
+      "new": "shlex.split(line, comments=True, posix=False)"
+    },
+    {
+      "id": "D",
+      "old": "shlex.split(line)",
+      "new": "shlex.split(line.partition(\" #\")[0])"
+    }
+  ],
+  "expected": "B"
+}

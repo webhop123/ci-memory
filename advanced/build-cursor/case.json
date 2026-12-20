@@ -1,0 +1,29 @@
+{
+  "id": "build-cursor",
+  "title": "History pagination skips builds",
+  "issue": "Return the next page of (timestamp, build ID) pairs in ascending order. A page must resume strictly after the cursor, including across simultaneous builds.",
+  "file": "history.py",
+  "candidates": [
+    {
+      "id": "A",
+      "old": "r[0] > cursor[0]",
+      "new": "r >= cursor"
+    },
+    {
+      "id": "B",
+      "old": "r[0] > cursor[0]",
+      "new": "r[0] >= cursor[0] and r[1] > cursor[1]"
+    },
+    {
+      "id": "C",
+      "old": "r[0] > cursor[0]",
+      "new": "r > cursor"
+    },
+    {
+      "id": "D",
+      "old": "r[0] > cursor[0]",
+      "new": "r[0] > cursor[0] or r[1] > cursor[1]"
+    }
+  ],
+  "expected": "C"
+}

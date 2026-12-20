@@ -1,0 +1,29 @@
+{
+  "id": "retry-delay",
+  "title": "Retry schedule floods the artifact store",
+  "issue": "Retry numbers start at one. Wait the base interval before the first retry, double the delay each time and respect the configured maximum.",
+  "file": "backoff.py",
+  "candidates": [
+    {
+      "id": "A",
+      "old": "base * attempt",
+      "new": "min(cap, base * 2**attempt)"
+    },
+    {
+      "id": "B",
+      "old": "base * attempt",
+      "new": "min(cap, base * 2 ** (attempt - 1))"
+    },
+    {
+      "id": "C",
+      "old": "base * attempt",
+      "new": "base * min(cap, 2 ** (attempt - 1))"
+    },
+    {
+      "id": "D",
+      "old": "base * attempt",
+      "new": "min(cap, base * attempt)"
+    }
+  ],
+  "expected": "B"
+}

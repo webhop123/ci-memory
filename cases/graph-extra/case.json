@@ -1,0 +1,29 @@
+{
+  "id": "graph-extra",
+  "title": "Graph export blocks core test collection",
+  "issue": "Core tests must run without the PyG extra. Explicit graph export should use the installed backend or report a missing dependency.",
+  "file": "graph_export.py",
+  "candidates": [
+    {
+      "id": "A",
+      "old": "from torch_geometric.data import Data\n\n\ndef export_graph(edges):",
+      "new": "try:\n    from torch_geometric.data import Data\nexcept ImportError:\n    Data = dict\n\n\ndef export_graph(edges):"
+    },
+    {
+      "id": "B",
+      "old": "from torch_geometric.data import Data\n\n\ndef export_graph(edges):",
+      "new": "from typing import TYPE_CHECKING\n\nif TYPE_CHECKING:\n    from torch_geometric.data import Data\n\n\ndef export_graph(edges):"
+    },
+    {
+      "id": "C",
+      "old": "from torch_geometric.data import Data\n\n\ndef export_graph(edges):",
+      "new": "def export_graph(edges):\n    from torch_geometric.data import Data\n"
+    },
+    {
+      "id": "D",
+      "old": "from torch_geometric.data import Data\n\n\ndef export_graph(edges):",
+      "new": "def export_graph(edges):\n    from torch_geometric import Data\n"
+    }
+  ],
+  "expected": "C"
+}

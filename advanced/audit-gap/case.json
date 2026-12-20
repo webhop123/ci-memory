@@ -1,0 +1,29 @@
+{
+  "id": "audit-gap",
+  "title": "Webhook audit receives duplicate deliveries",
+  "issue": "Keep the first delivery per key and require a full cooldown after each accepted event. Ignore stale arrivals without changing the cooldown.",
+  "file": "deliveries.py",
+  "candidates": [
+    {
+      "id": "A",
+      "old": "last and tick - last < gap",
+      "new": "last is not None and tick - last < gap"
+    },
+    {
+      "id": "B",
+      "old": "last and tick - last < gap",
+      "new": "last is not None and tick - last <= gap"
+    },
+    {
+      "id": "C",
+      "old": "last and tick - last < gap",
+      "new": "last is not None and abs(tick - last) < gap"
+    },
+    {
+      "id": "D",
+      "old": "last and tick - last < gap",
+      "new": "last is not None and 0 <= tick - last < gap"
+    }
+  ],
+  "expected": "A"
+}

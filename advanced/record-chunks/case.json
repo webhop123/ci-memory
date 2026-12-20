@@ -1,0 +1,29 @@
+{
+  "id": "record-chunks",
+  "title": "Streamed log records keep stray characters",
+  "issue": "Read UTF-8 log records from byte chunks using LF or CRLF terminators. Keep blank records and all other characters, including an unterminated final fragment.",
+  "file": "logstream.py",
+  "candidates": [
+    {
+      "id": "A",
+      "old": "line.decode()",
+      "new": "line.rstrip(b\"\\r\").decode()"
+    },
+    {
+      "id": "B",
+      "old": "line.decode()",
+      "new": "line.strip(b\"\\r\").decode()"
+    },
+    {
+      "id": "C",
+      "old": "line.decode()",
+      "new": "line.removesuffix(b\"\\r\").decode()"
+    },
+    {
+      "id": "D",
+      "old": "line.decode()",
+      "new": "line.rstrip().decode()"
+    }
+  ],
+  "expected": "C"
+}

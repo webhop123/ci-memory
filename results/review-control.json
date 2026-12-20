@@ -1,0 +1,207 @@
+{
+  "source_run": "ci-4916f3e81c8d",
+  "model": "Qwen2.5-Coder-1.5B-Instruct Q4_K_M",
+  "weights_sha256": "cc324af070c2ecbfd324a30884d2f951a7ff756aba85cb811a6ec436933bb046",
+  "reviews": [
+    {
+      "id": "audit-gap",
+      "agent": "Review",
+      "prompt": "<|im_start|>system\nYou are the Review agent for a Python CI team. Choose one regression test that failed before the patch and now passes. Respond with one letter.<|im_end|>\n<|im_start|>user\naudit-gap | Keep the first delivery per key and require a full cooldown after each accepted event. Ignore stale arrivals without changing the cooldown.\naudit-gap | Assertion failed | pytest failure evidence E   assert [0, 2] == [0, 3]\naudit-gap | Assertion failed | regression tests FAILED test_deliveries.py::test_replayed_job\naudit-gap | Assertion failed | failing code assert audit(events, 3) == [0, 3]\naudit-gap | green patch A passed pytest | change 'last and tick - last < gap' to 'last is not None and tick - last < gap' | 3 passed\n\nA. test_parallel_jobs\nB. test_replayed_job\nC. test_delayed_job<|im_end|>\n<|im_start|>assistant\n",
+      "prompt_tokens": 192,
+      "completion_tokens": 1,
+      "latency_ms": 5834.71,
+      "output": "B",
+      "decision": "test_replayed_job",
+      "retrieved": [],
+      "before": {
+        "passed": false,
+        "log": "F                                                                                  [100%]\n======================================= FAILURES ========================================\n___________________________________ test_replayed_job ___________________________________\ntest_deliveries.py:10: in test_replayed_job\n    assert audit(events, 3) == [0, 3]\nE   assert [0, 2] == [0, 3]\nE     \nE     At index 1 diff: 2 != 3\nE     Use -v to get more diff\n================================ short test summary info ================================\nFAILED test_deliveries.py::test_replayed_job - assert [0, 2] == [0, 3]\n1 failed"
+      },
+      "after": {
+        "passed": true,
+        "log": ".                                                                                  [100%]\n1 passed"
+      },
+      "witness_passed": true
+    },
+    {
+      "id": "build-cursor",
+      "agent": "Review",
+      "prompt": "<|im_start|>system\nYou are the Review agent for a Python CI team. Choose one regression test that failed before the patch and now passes. Respond with one letter.<|im_end|>\n<|im_start|>user\nbuild-cursor | Return the next page of (timestamp, build ID) pairs in ascending order. A page must resume strictly after the cursor, including across simultaneous builds.\nbuild-cursor | Assertion failed | pytest failure evidence E   assert [(6, 2)] == [(5, 3), (6, 2)]\nbuild-cursor | Assertion failed | regression tests FAILED test_history.py::test_matrix_builds\nbuild-cursor | Assertion failed | failing code assert page(rows, (5, 2), 2) == [(5, 3), (6, 2)]\nbuild-cursor | green patch C passed pytest | change 'r[0] > cursor[0]' to 'r > cursor' | 3 passed\n\nA. test_recent_builds\nB. test_archive\nC. test_matrix_builds<|im_end|>\n<|im_start|>assistant\n",
+      "prompt_tokens": 212,
+      "completion_tokens": 1,
+      "latency_ms": 5859.0,
+      "output": "B",
+      "decision": "test_archive",
+      "retrieved": [],
+      "before": {
+        "passed": true,
+        "log": ".                                                                                  [100%]\n1 passed"
+      },
+      "after": {
+        "passed": true,
+        "log": ".                                                                                  [100%]\n1 passed"
+      },
+      "witness_passed": false
+    },
+    {
+      "id": "coverage-spans",
+      "agent": "Review",
+      "prompt": "<|im_start|>system\nYou are the Review agent for a Python CI team. Choose one regression test that failed before the patch and now passes. Respond with one letter.<|im_end|>\n<|im_start|>user\ncoverage-spans | Compute total busy time across unordered half-open intervals of nonnegative ticks. Overlaps count once even when shorter stages finish early.\ncoverage-spans | Assertion failed | pytest failure evidence E   assert 11 == 8\ncoverage-spans | Assertion failed | regression tests FAILED test_usage.py::test_full_build\ncoverage-spans | Assertion failed | failing code assert busy([(4, 9), (1, 7), (2, 3)]) == 8\ncoverage-spans | green patch D passed pytest | change 'end = stop' to 'end = max(end, stop)' | 3 passed\n\nA. test_full_build\nB. test_split_build\nC. test_parallel_build<|im_end|>\n<|im_start|>assistant\n",
+      "prompt_tokens": 189,
+      "completion_tokens": 1,
+      "latency_ms": 7908.27,
+      "output": "A",
+      "decision": "test_full_build",
+      "retrieved": [],
+      "before": {
+        "passed": false,
+        "log": "F                                                                                  [100%]\n======================================= FAILURES ========================================\n____________________________________ test_full_build ____________________________________\ntest_usage.py:5: in test_full_build\n    assert busy([(4, 9), (1, 7), (2, 3)]) == 8\nE   assert 11 == 8\nE    +  where 11 = busy([(4, 9), (1, 7), (2, 3)])\n================================ short test summary info ================================\nFAILED test_usage.py::test_full_build - assert 11 == 8\n1 failed"
+      },
+      "after": {
+        "passed": true,
+        "log": ".                                                                                  [100%]\n1 passed"
+      },
+      "witness_passed": true
+    },
+    {
+      "id": "env-command",
+      "agent": "Review",
+      "prompt": "<|im_start|>system\nYou are the Review agent for a Python CI team. Choose one regression test that failed before the patch and now passes. Respond with one letter.<|im_end|>\n<|im_start|>user\nenv-command | Parse a workflow argument line with shlex quoting. Unquoted comment markers end the arguments even inside a word. Preserve quoted text, escaped markers and empty arguments.\nenv-command | Assertion failed | pytest failure evidence E   AssertionError: assert ['run', 'staging#nightly'] == ['run', 'staging']\nenv-command | Assertion failed | regression tests FAILED test_launch.py::test_deploy_job\nenv-command | Assertion failed | failing code assert arguments(\"run staging#nightly\") == [\"run\", \"staging\"]\nenv-command | green patch B passed pytest | change 'shlex.split(line)' to 'shlex.split(line, comments=True)' | 3 passed\n\nA. test_description\nB. test_selector\nC. test_deploy_job<|im_end|>\n<|im_start|>assistant\n",
+      "prompt_tokens": 197,
+      "completion_tokens": 1,
+      "latency_ms": 6056.48,
+      "output": "B",
+      "decision": "test_selector",
+      "retrieved": [],
+      "before": {
+        "passed": true,
+        "log": ".                                                                                  [100%]\n1 passed"
+      },
+      "after": {
+        "passed": true,
+        "log": ".                                                                                  [100%]\n1 passed"
+      },
+      "witness_passed": false
+    },
+    {
+      "id": "job-lease",
+      "agent": "Review",
+      "prompt": "<|im_start|>system\nYou are the Review agent for a Python CI team. Choose one regression test that failed before the patch and now passes. Respond with one letter.<|im_end|>\n<|im_start|>user\njob-lease | A worker reports a job name, run number and attempt number. Remove its active lease and return true only for the matching execution.\njob-lease | Assertion failed | pytest failure evidence E   AssertionError: assert not True\njob-lease | Assertion failed | regression tests FAILED test_leases.py::test_publish\njob-lease | Assertion failed | failing code assert not finish(jobs, (\"publish\", 4, 1))\njob-lease | green patch D passed pytest | change 'lease and lease[0] == run' to 'lease == (run, attempt)' | 3 passed\n\nA. test_build\nB. test_publish\nC. test_lint<|im_end|>\n<|im_start|>assistant\n",
+      "prompt_tokens": 182,
+      "completion_tokens": 1,
+      "latency_ms": 9322.39,
+      "output": "B",
+      "decision": "test_publish",
+      "retrieved": [],
+      "before": {
+        "passed": false,
+        "log": "F                                                                                  [100%]\n======================================= FAILURES ========================================\n_____________________________________ test_publish ______________________________________\ntest_leases.py:12: in test_publish\n    assert not finish(jobs, (\"publish\", 4, 1))\nE   AssertionError: assert not True\nE    +  where True = finish({}, ('publish', 4, 1))\n================================ short test summary info ================================\nFAILED test_leases.py::test_publish - AssertionError: assert not True\n1 failed"
+      },
+      "after": {
+        "passed": true,
+        "log": ".                                                                                  [100%]\n1 passed"
+      },
+      "witness_passed": true
+    },
+    {
+      "id": "label-index",
+      "agent": "Review",
+      "prompt": "<|im_start|>system\nYou are the Review agent for a Python CI team. Choose one regression test that failed before the patch and now passes. Respond with one letter.<|im_end|>\n<|im_start|>user\nlabel-index | Group labels by canonical Unicode equivalence and full caseless matching. Ignore outer spaces and preserve each group's first spelling and order. Distinct symbols must stay distinct.\nlabel-index | Assertion failed | pytest failure evidence E   AssertionError: assert 4 == 2\nlabel-index | Assertion failed | regression tests FAILED test_labels.py::test_translation\nlabel-index | Assertion failed | failing code assert len(index(names)) == 2\nlabel-index | green patch A passed pytest | change 'label.strip().lower()' to 'normalize(\"NFD\", normalize(\"NFD\", label.strip()).casefold())' | 3 passed\n\nA. test_translation\nB. test_custom_labels\nC. test_team_labels<|im_end|>\n<|im_start|>assistant\n",
+      "prompt_tokens": 186,
+      "completion_tokens": 1,
+      "latency_ms": 7454.63,
+      "output": "A",
+      "decision": "test_translation",
+      "retrieved": [],
+      "before": {
+        "passed": false,
+        "log": "F                                                                                  [100%]\n======================================= FAILURES ========================================\n___________________________________ test_translation ____________________________________\ntest_labels.py:6: in test_translation\n    assert len(index(names)) == 2\nE   AssertionError: assert 4 == 2\nE    +  where 4 = len(['Stra\u00dfe', 'STRASSE', 'Caf\u00e9', 'Cafe\u0301'])\nE    +    where ['Stra\u00dfe', 'STRASSE', 'Caf\u00e9', 'Cafe\u0301'] = index(['Stra\u00dfe', 'STRASSE', 'Caf\u00e9', 'Cafe\u0301'])\n================================ short test summary info ================================\nFAILED test_labels.py::test_translation - AssertionError: assert 4 == 2\n1 failed"
+      },
+      "after": {
+        "passed": true,
+        "log": ".                                                                                  [100%]\n1 passed"
+      },
+      "witness_passed": true
+    },
+    {
+      "id": "offset-clock",
+      "agent": "Review",
+      "prompt": "<|im_start|>system\nYou are the Review agent for a Python CI team. Choose one regression test that failed before the patch and now passes. Respond with one letter.<|im_end|>\n<|im_start|>user\noffset-clock | Convert valid HH:MM runner offsets to signed minutes. A sign is optional and unsigned values represent eastward offsets.\noffset-clock | Assertion failed | pytest failure evidence E   AssertionError: assert -150 == -210\noffset-clock | Assertion failed | regression tests FAILED test_offsets.py::test_evening_schedule\noffset-clock | Assertion failed | failing code assert minutes(\"-03:30\") == -210\noffset-clock | green patch B passed pytest | change 'hours * 60 + part' to 'hours * 60 + (-part if text[0] == \"-\" else part)' | 3 passed\n\nA. test_morning_schedule\nB. test_evening_schedule\nC. test_midday_schedule<|im_end|>\n<|im_start|>assistant\n",
+      "prompt_tokens": 197,
+      "completion_tokens": 1,
+      "latency_ms": 6918.23,
+      "output": "B",
+      "decision": "test_evening_schedule",
+      "retrieved": [],
+      "before": {
+        "passed": false,
+        "log": "F                                                                                  [100%]\n======================================= FAILURES ========================================\n_________________________________ test_evening_schedule _________________________________\ntest_offsets.py:10: in test_evening_schedule\n    assert minutes(\"-03:30\") == -210\nE   AssertionError: assert -150 == -210\nE    +  where -150 = minutes('-03:30')\n================================ short test summary info ================================\nFAILED test_offsets.py::test_evening_schedule - AssertionError: assert -150 == -210\n1 failed"
+      },
+      "after": {
+        "passed": true,
+        "log": ".                                                                                  [100%]\n1 passed"
+      },
+      "witness_passed": true
+    },
+    {
+      "id": "queue-ready",
+      "agent": "Review",
+      "prompt": "<|im_start|>system\nYou are the Review agent for a Python CI team. Choose one regression test that failed before the patch and now passes. Respond with one letter.<|im_end|>\n<|im_start|>user\nqueue-ready | Return only pending tasks whose prerequisites have all succeeded, in workflow order. Completed and failed tasks are terminal. Unreported prerequisites remain unresolved.\nqueue-ready | Assertion failed | pytest failure evidence E   AssertionError: assert ['lint', 'docs', 'test'] == ['test']\nqueue-ready | Assertion failed | regression tests FAILED test_scheduler.py::test_resume\nqueue-ready | Assertion failed | failing code assert dispatch(tasks, {\"lint\"}, {\"docs\"}) == [\"test\"]\nqueue-ready | green patch A passed pytest | change 'deps <= done' to 'job not in done | failed and deps <= done' | 3 passed\n\nA. test_merge\nB. test_hotfix\nC. test_resume<|im_end|>\n<|im_start|>assistant\n",
+      "prompt_tokens": 185,
+      "completion_tokens": 1,
+      "latency_ms": 6327.75,
+      "output": "A",
+      "decision": "test_merge",
+      "retrieved": [],
+      "before": {
+        "passed": true,
+        "log": ".                                                                                  [100%]\n1 passed"
+      },
+      "after": {
+        "passed": true,
+        "log": ".                                                                                  [100%]\n1 passed"
+      },
+      "witness_passed": false
+    },
+    {
+      "id": "record-chunks",
+      "agent": "Review",
+      "prompt": "<|im_start|>system\nYou are the Review agent for a Python CI team. Choose one regression test that failed before the patch and now passes. Respond with one letter.<|im_end|>\n<|im_start|>user\nrecord-chunks | Read UTF-8 log records from byte chunks using LF or CRLF terminators. Keep blank records and all other characters, including an unterminated final fragment.\nrecord-chunks | Assertion failed | pytest failure evidence E   AssertionError: assert ['x\\r', 'y\\r\\r'] == ['x', 'y\\r']\nrecord-chunks | Assertion failed | regression tests FAILED test_logstream.py::test_build_output\nrecord-chunks | Assertion failed | failing code assert list(records([b\"x\\r\", b\"\\ny\\r\\r\\n\"])) == [\"x\", \"y\\r\"]\nrecord-chunks | green patch C passed pytest | change 'line.decode()' to 'line.removesuffix(b\"\\\\r\").decode()' | 3 passed\n\nA. test_build_output\nB. test_status_output\nC. test_tool_output<|im_end|>\n<|im_start|>assistant\n",
+      "prompt_tokens": 211,
+      "completion_tokens": 1,
+      "latency_ms": 5432.4,
+      "output": "A",
+      "decision": "test_build_output",
+      "retrieved": [],
+      "before": {
+        "passed": false,
+        "log": "F                                                                                  [100%]\n======================================= FAILURES ========================================\n___________________________________ test_build_output ___________________________________\ntest_logstream.py:5: in test_build_output\n    assert list(records([b\"x\\r\", b\"\\ny\\r\\r\\n\"])) == [\"x\", \"y\\r\"]\nE   AssertionError: assert ['x\\r', 'y\\r\\r'] == ['x', 'y\\r']\nE     \nE     At index 0 diff: 'x\\r' != 'x'\nE     Use -v to get more diff\n================================ short test summary info ================================\nFAILED test_logstream.py::test_build_output - AssertionError: assert ['x\\r', 'y\\r\\r'] =...\n1 failed"
+      },
+      "after": {
+        "passed": true,
+        "log": ".                                                                                  [100%]\n1 passed"
+      },
+      "witness_passed": true
+    },
+    {
+      "id": "stream-preview",
+      "agent": "Review",
+      "prompt": "<|im_start|>system\nYou are the Review agent for a Python CI team. Choose one regression test that failed before the patch and now passes. Respond with one letter.<|im_end|>\n<|im_start|>user\nstream-preview | Return a preview list of up to n rows and a lazy iterator over the remaining rows. Inputs may be sequences or one-shot streams.\nstream-preview | Assertion failed | pytest failure evidence E   assert [] == [4]\nstream-preview | Assertion failed | regression tests FAILED test_preview.py::test_active_feed\nstream-preview | Assertion failed | failing code assert list(rest) == [4]\nstream-preview | green patch D passed pytest | change 'islice(stream, n, None)' to 'stream' | 3 passed\n\nA. test_empty_sample\nB. test_active_feed\nC. test_archived_feed<|im_end|>\n<|im_start|>assistant\n",
+      "prompt_tokens": 168,
+      "completion_tokens": 1,
+      "latency_ms": 4499.72,
+      "output": "B",
+      "decision": "test_active_feed",
+      "retrieved": [],
+      "before": {
+        "passed": false,
+        "log": "F                                                                                  [100%]\n======================================= FAILURES ========================================\n___________________________________ test_active_feed ____________________________________\ntest_preview.py:15: in test_active_feed\n    assert list(rest) == [4]\nE   assert [] == [4]\nE     \nE     Right contains one more item: 4\nE     Use -v to get more diff\n================================ short test summary info ================================\nFAILED test_preview.py::test_active_feed - assert [] == [4]\n1 failed"
+      },
+      "after": {
+        "passed": true,
+        "log": ".                                                                                  [100%]\n1 passed"
+      },
+      "witness_passed": true
+    }
+  ]
+}

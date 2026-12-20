@@ -1,0 +1,29 @@
+{
+  "id": "matrix-floor",
+  "title": "Python matrix drops supported interpreters",
+  "issue": "The CI matrix should keep every supported Python release from the configured minimum onward, in the order supplied. Versions have major and minor components.",
+  "file": "matrix.py",
+  "candidates": [
+    {
+      "id": "A",
+      "old": "version >= minimum",
+      "new": "tuple(map(int, version.split(\".\"))) >= tuple(map(int, minimum.split(\".\")))"
+    },
+    {
+      "id": "B",
+      "old": "version >= minimum",
+      "new": "float(version) >= float(minimum)"
+    },
+    {
+      "id": "C",
+      "old": "version >= minimum",
+      "new": "int(version.split(\".\")[1]) >= int(minimum.split(\".\")[1])"
+    },
+    {
+      "id": "D",
+      "old": "version >= minimum",
+      "new": "tuple(map(int, version.split(\".\"))) > tuple(map(int, minimum.split(\".\")))"
+    }
+  ],
+  "expected": "A"
+}

@@ -1,0 +1,29 @@
+{
+  "id": "stream-preview",
+  "title": "Preview consumes rows from the live feed",
+  "issue": "Return a preview list of up to n rows and a lazy iterator over the remaining rows. Inputs may be sequences or one-shot streams.",
+  "file": "preview.py",
+  "candidates": [
+    {
+      "id": "A",
+      "old": "islice(stream, n, None)",
+      "new": "islice(rows, n, None)"
+    },
+    {
+      "id": "B",
+      "old": "islice(stream, n, None)",
+      "new": "iter(rows)"
+    },
+    {
+      "id": "C",
+      "old": "islice(stream, n, None)",
+      "new": "iter(list(stream))"
+    },
+    {
+      "id": "D",
+      "old": "islice(stream, n, None)",
+      "new": "stream"
+    }
+  ],
+  "expected": "D"
+}

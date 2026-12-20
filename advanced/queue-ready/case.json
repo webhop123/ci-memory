@@ -1,0 +1,29 @@
+{
+  "id": "queue-ready",
+  "title": "Scheduler dispatches completed jobs again",
+  "issue": "Return only pending tasks whose prerequisites have all succeeded, in workflow order. Completed and failed tasks are terminal. Unreported prerequisites remain unresolved.",
+  "file": "scheduler.py",
+  "candidates": [
+    {
+      "id": "A",
+      "old": "deps <= done",
+      "new": "job not in done | failed and deps <= done"
+    },
+    {
+      "id": "B",
+      "old": "deps <= done",
+      "new": "job not in done and deps <= done"
+    },
+    {
+      "id": "C",
+      "old": "deps <= done",
+      "new": "job not in done | failed and not deps & failed"
+    },
+    {
+      "id": "D",
+      "old": "deps <= done",
+      "new": "job not in done | failed and deps <= done | failed"
+    }
+  ],
+  "expected": "A"
+}

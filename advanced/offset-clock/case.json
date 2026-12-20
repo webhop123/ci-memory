@@ -1,0 +1,29 @@
+{
+  "id": "offset-clock",
+  "title": "Regional schedule drifts by part of an hour",
+  "issue": "Convert valid HH:MM runner offsets to signed minutes. A sign is optional and unsigned values represent eastward offsets.",
+  "file": "offsets.py",
+  "candidates": [
+    {
+      "id": "A",
+      "old": "hours * 60 + part",
+      "new": "hours * 60 + (-part if hours < 0 else part)"
+    },
+    {
+      "id": "B",
+      "old": "hours * 60 + part",
+      "new": "hours * 60 + (-part if text[0] == \"-\" else part)"
+    },
+    {
+      "id": "C",
+      "old": "hours * 60 + part",
+      "new": "hours * 60 + (-part if hours <= 0 else part)"
+    },
+    {
+      "id": "D",
+      "old": "hours * 60 + part",
+      "new": "hours * 60 + (part if text[0] == \"+\" else -part)"
+    }
+  ],
+  "expected": "B"
+}

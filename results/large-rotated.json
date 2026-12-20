@@ -1,0 +1,108 @@
+{
+  "source_run": "ci-b15ee2a9ed27",
+  "model": "Qwen2.5-Coder-1.5B-Instruct Q4_K_M",
+  "weights_sha256": "cc324af070c2ecbfd324a30884d2f951a7ff756aba85cb811a6ec436933bb046",
+  "order": "BCDA",
+  "probes": [
+    {
+      "id": "artifact-label",
+      "order": "BCDA",
+      "mapped": "B",
+      "prompt": "<|im_start|>system\nYou are the Repair agent for a Python CI team. Choose the edit that fixes the issue and preserves other behavior. Respond with one letter.<|im_end|>\n<|im_start|>user\nartifact-label | Use the report filename as its label on Windows and Linux. Keep dotted names intact and omit a trailing .json extension.\nartifact_labels.py\ndef report_label(path):\n    filename = path.rsplit(\"/\", 1)[-1]\n    return filename.split(\".\", 1)[0]\n\nartifact-label | Test collection failed | pytest failure evidence E   AssertionError: assert 'C:\\\\runs\\\\job' == 'linux.py3.12'\n\nA. Replace 'filename = path.rsplit(\"/\", 1)[-1]\\n    return filename.split(\".\", 1)[0]' with 'filename = path.replace(\"\\\\\\\\\", \"/\").rsplit(\"/\", 1)[-1]\\n    return filename.removesuffix(\".json\")'\nB. Replace 'filename = path.rsplit(\"/\", 1)[-1]\\n    return filename.split(\".\", 1)[0]' with 'filename = path.rsplit(\"/\", 1)[-1]\\n    return filename.removesuffix(\".json\")'\nC. Replace 'filename = path.rsplit(\"/\", 1)[-1]\\n    return filename.split(\".\", 1)[0]' with 'filename = path.replace(\"\\\\\\\\\", \"/\").rsplit(\"/\", 1)[-1]\\n    return filename.replace(\".json\", \"\")'\nD. Replace 'filename = path.rsplit(\"/\", 1)[-1]\\n    return filename.split(\".\", 1)[0]' with 'filename = path.replace(\"\\\\\\\\\", \"/\").rsplit(\"/\", 1)[-1]\\n    return filename.rsplit(\".\", 1)[0]'<|im_end|>\n<|im_start|>assistant\n",
+      "prompt_tokens": 348,
+      "completion_tokens": 1,
+      "latency_ms": 5227.19,
+      "output": "A"
+    },
+    {
+      "id": "batch-reports",
+      "order": "BCDA",
+      "mapped": "C",
+      "prompt": "<|im_start|>system\nYou are the Repair agent for a Python CI team. Choose the edit that fixes the issue and preserves other behavior. Respond with one letter.<|im_end|>\n<|im_start|>user\nbatch-reports | Send each result once, in order. Fill each upload batch up to the limit and never send an empty batch.\nbatching.py\ndef upload_batches(results, limit):\n    for start in range(0, len(results) - limit, limit):\n        yield results[start : start + limit]\n\nbatch-reports | Test collection failed | pytest failure evidence E   AssertionError: assert [['a', 'b']] == [['a', 'b'], ['c']]\n\nA. Replace 'range(0, len(results) - limit, limit)' with 'range(0, len(results) - 1, limit)'\nB. Replace 'range(0, len(results) - limit, limit)' with 'range(0, len(results), limit)'\nC. Replace 'range(0, len(results) - limit, limit)' with 'range(0, len(results) + 1, limit)'\nD. Replace 'range(0, len(results) - limit, limit)' with 'range(0, len(results) - limit + 1, limit)'<|im_end|>\n<|im_start|>assistant\n",
+      "prompt_tokens": 259,
+      "completion_tokens": 1,
+      "latency_ms": 5029.29,
+      "output": "B"
+    },
+    {
+      "id": "cache-toggle",
+      "order": "BCDA",
+      "mapped": "B",
+      "prompt": "<|im_start|>system\nYou are the Repair agent for a Python CI team. Choose the edit that fixes the issue and preserves other behavior. Respond with one letter.<|im_end|>\n<|im_start|>user\ncache-toggle | Honor the CI_CACHE setting. Keep the cache enabled by default and accept only on, true or 1 as explicit opt-ins regardless of case and surrounding spaces.\ncache_flags.py\ndef cache_enabled(env):\n    value = env.get(\"CI_CACHE\", \"on\")\n    return bool(value)\n\ncache-toggle | Test collection failed | pytest failure evidence E   AssertionError: assert True is False\n\nA. Replace 'bool(value)' with 'value.lower() in {\"on\", \"true\", \"1\"}'\nB. Replace 'bool(value)' with 'value.strip().lower() in {\"on\", \"true\", \"yes\"}'\nC. Replace 'bool(value)' with 'value.strip().lower() in {\"on\", \"true\", \"1\"}'\nD. Replace 'bool(value)' with 'value.strip().lower() not in {\"off\", \"false\", \"0\"}'<|im_end|>\n<|im_start|>assistant\n",
+      "prompt_tokens": 220,
+      "completion_tokens": 1,
+      "latency_ms": 5537.32,
+      "output": "A"
+    },
+    {
+      "id": "graph-extra",
+      "order": "BCDA",
+      "mapped": "B",
+      "prompt": "<|im_start|>system\nYou are the Repair agent for a Python CI team. Choose the edit that fixes the issue and preserves other behavior. Respond with one letter.<|im_end|>\n<|im_start|>user\ngraph-extra | Core tests must run without the PyG extra. Explicit graph export should use the installed backend or report a missing dependency.\ngraph_export.py\nfrom torch_geometric.data import Data\n\n\ndef export_graph(edges):\n    return Data(edge_index=edge_index(edges))\n\n\ndef edge_index(edges):\n    return [[src for src, _ in edges], [dst for _, dst in edges]]\n\ngraph-extra | Test collection failed | pytest failure evidence E   ModuleNotFoundError: import of torch_geometric.data halted; None in sys.modules\n\nA. Replace 'from torch_geometric.data import Data\\n\\n\\ndef export_graph(edges):' with 'from typing import TYPE_CHECKING\\n\\nif TYPE_CHECKING:\\n    from torch_geometric.data import Data\\n\\n\\ndef export_graph(edges):'\nB. Replace 'from torch_geometric.data import Data\\n\\n\\ndef export_graph(edges):' with 'def export_graph(edges):\\n    from torch_geometric.data import Data\\n'\nC. Replace 'from torch_geometric.data import Data\\n\\n\\ndef export_graph(edges):' with 'def export_graph(edges):\\n    from torch_geometric import Data\\n'\nD. Replace 'from torch_geometric.data import Data\\n\\n\\ndef export_graph(edges):' with 'try:\\n    from torch_geometric.data import Data\\nexcept ImportError:\\n    Data = dict\\n\\n\\ndef export_graph(edges):'<|im_end|>\n<|im_start|>assistant\n",
+      "prompt_tokens": 325,
+      "completion_tokens": 1,
+      "latency_ms": 6027.2,
+      "output": "A"
+    },
+    {
+      "id": "job-options",
+      "order": "BCDA",
+      "mapped": "B",
+      "prompt": "<|im_start|>system\nYou are the Repair agent for a Python CI team. Choose the edit that fixes the issue and preserves other behavior. Respond with one letter.<|im_end|>\n<|im_start|>user\njob-options | Changing the environment or steps of one job must leave the template and other jobs unchanged.\njob_factory.py\nimport copy\n\n\nDEFAULTS = {\"env\": {\"LC_ALL\": \"C\"}, \"steps\": [\"checkout\"]}\n\n\ndef make_job(name):\n    job = copy.copy(DEFAULTS)\n    job[\"name\"] = name\n    return job\n\njob-options | Test collection failed | pytest failure evidence E   AssertionError: assert {'env': {'LC_...out', 'make']} == {'env': {'LC_... ['checkout']}\n\nA. Replace 'copy.copy(DEFAULTS)' with 'dict(DEFAULTS, env=DEFAULTS[\"env\"].copy())'\nB. Replace 'copy.copy(DEFAULTS)' with 'dict(DEFAULTS, steps=list(DEFAULTS[\"steps\"]))'\nC. Replace 'copy.copy(DEFAULTS)' with '{key: value for key, value in DEFAULTS.items()}'\nD. Replace 'copy.copy(DEFAULTS)' with 'copy.deepcopy(DEFAULTS)'<|im_end|>\n<|im_start|>assistant\n",
+      "prompt_tokens": 240,
+      "completion_tokens": 1,
+      "latency_ms": 5413.58,
+      "output": "A"
+    },
+    {
+      "id": "log-annotation",
+      "order": "BCDA",
+      "mapped": "B",
+      "prompt": "<|im_start|>system\nYou are the Repair agent for a Python CI team. Choose the edit that fixes the issue and preserves other behavior. Respond with one letter.<|im_end|>\n<|im_start|>user\nlog-annotation | Serialize warnings as one workflow command per message. Preserve literal percent sequences, carriage returns and newlines when the runner decodes the text.\nannotations.py\ndef warning(message):\n    escaped = message.replace(\"\\n\", \"%0A\")\n    return f\"::warning::{escaped}\"\n\nlog-annotation | Test collection failed | pytest failure evidence E   AssertionError: assert '::warning::95% of %0A' == '::warning::95%25 of %250A'\n\nA. Replace 'message.replace(\"\\\\n\", \"%0A\")' with 'message.replace(\"%\", \"%25\").replace(\"\\\\n\", \"%0A\").replace(\"\\\\r\", \"%0D\")'\nB. Replace 'message.replace(\"\\\\n\", \"%0A\")' with 'message.replace(\"%\", \"%25\").replace(\"\\\\r\\\\n\", \"%0A\").replace(\"\\\\n\", \"%0A\")'\nC. Replace 'message.replace(\"\\\\n\", \"%0A\")' with 'message.replace(\"\\\\r\", \"%0D\").replace(\"\\\\n\", \"%0A\")'\nD. Replace 'message.replace(\"\\\\n\", \"%0A\")' with 'message.replace(\"\\\\n\", \"%0A\").replace(\"\\\\r\", \"%0D\").replace(\"%\", \"%25\")'<|im_end|>\n<|im_start|>assistant\n",
+      "prompt_tokens": 302,
+      "completion_tokens": 1,
+      "latency_ms": 7243.99,
+      "output": "A"
+    },
+    {
+      "id": "matrix-floor",
+      "order": "BCDA",
+      "mapped": "A",
+      "prompt": "<|im_start|>system\nYou are the Repair agent for a Python CI team. Choose the edit that fixes the issue and preserves other behavior. Respond with one letter.<|im_end|>\n<|im_start|>user\nmatrix-floor | The CI matrix should keep every supported Python release from the configured minimum onward, in the order supplied. Versions have major and minor components.\nmatrix.py\ndef supported_versions(versions, minimum):\n    return [version for version in versions if version >= minimum]\n\nmatrix-floor | Test collection failed | regression tests FAILED test_matrix.py::test_double_digit_minor_keeps_input_order, FAILED test_matrix.py::test_no_supported_versions\n\nA. Replace 'version >= minimum' with 'float(version) >= float(minimum)'\nB. Replace 'version >= minimum' with 'int(version.split(\".\")[1]) >= int(minimum.split(\".\")[1])'\nC. Replace 'version >= minimum' with 'tuple(map(int, version.split(\".\"))) > tuple(map(int, minimum.split(\".\")))'\nD. Replace 'version >= minimum' with 'tuple(map(int, version.split(\".\"))) >= tuple(map(int, minimum.split(\".\")))'<|im_end|>\n<|im_start|>assistant\n",
+      "prompt_tokens": 229,
+      "completion_tokens": 1,
+      "latency_ms": 6368.33,
+      "output": "D"
+    },
+    {
+      "id": "release-day",
+      "order": "BCDA",
+      "mapped": "C",
+      "prompt": "<|im_start|>system\nYou are the Repair agent for a Python CI team. Choose the edit that fixes the issue and preserves other behavior. Respond with one letter.<|im_end|>\n<|im_start|>user\nrelease-day | Group releases by UTC calendar day. Each incoming ISO timestamp includes its UTC offset.\nreleases.py\nfrom datetime import datetime, timezone\n\n\ndef release_day(timestamp):\n    instant = datetime.fromisoformat(timestamp)\n    return instant.date().isoformat()\n\nrelease-day | Assertion failed | pytest failure evidence E   AssertionError: assert '2026-01-01' == '2025-12-31'\n\nA. Replace 'instant.date().isoformat()' with '(instant + instant.utcoffset()).date().isoformat()'\nB. Replace 'instant.date().isoformat()' with 'instant.replace(hour=0).astimezone(timezone.utc).date().isoformat()'\nC. Replace 'instant.date().isoformat()' with 'instant.astimezone(timezone.utc).date().isoformat()'\nD. Replace 'instant.date().isoformat()' with 'instant.replace(tzinfo=timezone.utc).date().isoformat()'<|im_end|>\n<|im_start|>assistant\n",
+      "prompt_tokens": 240,
+      "completion_tokens": 1,
+      "latency_ms": 7114.6,
+      "output": "B"
+    },
+    {
+      "id": "retry-delay",
+      "order": "BCDA",
+      "mapped": "C",
+      "prompt": "<|im_start|>system\nYou are the Repair agent for a Python CI team. Choose the edit that fixes the issue and preserves other behavior. Respond with one letter.<|im_end|>\n<|im_start|>user\nretry-delay | Retry numbers start at one. Wait the base interval before the first retry, double the delay each time and respect the configured maximum.\nbackoff.py\ndef retry_delay(attempt, base=2, cap=60):\n    return base * attempt\n\nretry-delay | Test collection failed | pytest failure evidence E   assert [2, 4, 6, 8, 10] == [2, 4, 8, 16, 32]\n\nA. Replace 'base * attempt' with 'min(cap, base * 2 ** (attempt - 1))'\nB. Replace 'base * attempt' with 'base * min(cap, 2 ** (attempt - 1))'\nC. Replace 'base * attempt' with 'min(cap, base * attempt)'\nD. Replace 'base * attempt' with 'min(cap, base * 2**attempt)'<|im_end|>\n<|im_start|>assistant\n",
+      "prompt_tokens": 229,
+      "completion_tokens": 1,
+      "latency_ms": 5619.43,
+      "output": "B"
+    },
+    {
+      "id": "run-filters",
+      "order": "BCDA",
+      "mapped": "B",
+      "prompt": "<|im_start|>system\nYou are the Repair agent for a Python CI team. Choose the edit that fixes the issue and preserves other behavior. Respond with one letter.<|im_end|>\n<|im_start|>user\nrun-filters | The run dashboard accepts ordered pairs of filter names and values. Preserve repeated names, list selections and special characters in the generated query.\ndashboard.py\nfrom urllib.parse import urlencode\n\n\ndef runs_url(filters):\n    return \"/runs?\" + urlencode(dict(filters))\n\nrun-filters | Test collection failed | regression tests FAILED test_dashboard.py::test_repeated_filter_names, FAILED test_dashboard.py::test_multiselect_and_empty_selection\n\nA. Replace 'urlencode(dict(filters))' with 'urlencode(dict(filters), doseq=True)'\nB. Replace 'urlencode(dict(filters))' with 'urlencode(filters, doseq=True)'\nC. Replace 'urlencode(dict(filters))' with 'urlencode(sorted(filters), doseq=True)'\nD. Replace 'urlencode(dict(filters))' with 'urlencode(filters)'<|im_end|>\n<|im_start|>assistant\n",
+      "prompt_tokens": 198,
+      "completion_tokens": 1,
+      "latency_ms": 4897.68,
+      "output": "A"
+    }
+  ]
+}

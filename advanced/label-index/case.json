@@ -1,0 +1,29 @@
+{
+  "id": "label-index",
+  "title": "Imported labels appear more than once",
+  "issue": "Group labels by canonical Unicode equivalence and full caseless matching. Ignore outer spaces and preserve each group's first spelling and order. Distinct symbols must stay distinct.",
+  "file": "labels.py",
+  "candidates": [
+    {
+      "id": "A",
+      "old": "label.strip().lower()",
+      "new": "normalize(\"NFD\", normalize(\"NFD\", label.strip()).casefold())"
+    },
+    {
+      "id": "B",
+      "old": "label.strip().lower()",
+      "new": "normalize(\"NFKD\", normalize(\"NFKD\", label.strip()).casefold())"
+    },
+    {
+      "id": "C",
+      "old": "label.strip().lower()",
+      "new": "normalize(\"NFD\", normalize(\"NFD\", label.strip()).lower())"
+    },
+    {
+      "id": "D",
+      "old": "label.strip().lower()",
+      "new": "normalize(\"NFC\", label.strip()).casefold()"
+    }
+  ],
+  "expected": "A"
+}

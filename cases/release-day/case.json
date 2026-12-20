@@ -1,0 +1,29 @@
+{
+  "id": "release-day",
+  "title": "Builds near midnight land in the wrong daily report",
+  "issue": "Group releases by UTC calendar day. Each incoming ISO timestamp includes its UTC offset.",
+  "file": "releases.py",
+  "candidates": [
+    {
+      "id": "A",
+      "old": "instant.date().isoformat()",
+      "new": "instant.replace(tzinfo=timezone.utc).date().isoformat()"
+    },
+    {
+      "id": "B",
+      "old": "instant.date().isoformat()",
+      "new": "(instant + instant.utcoffset()).date().isoformat()"
+    },
+    {
+      "id": "C",
+      "old": "instant.date().isoformat()",
+      "new": "instant.replace(hour=0).astimezone(timezone.utc).date().isoformat()"
+    },
+    {
+      "id": "D",
+      "old": "instant.date().isoformat()",
+      "new": "instant.astimezone(timezone.utc).date().isoformat()"
+    }
+  ],
+  "expected": "D"
+}

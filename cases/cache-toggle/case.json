@@ -1,0 +1,29 @@
+{
+  "id": "cache-toggle",
+  "title": "Cache stays active after explicit opt-out",
+  "issue": "Honor the CI_CACHE setting. Keep the cache enabled by default and accept only on, true or 1 as explicit opt-ins regardless of case and surrounding spaces.",
+  "file": "cache_flags.py",
+  "candidates": [
+    {
+      "id": "A",
+      "old": "bool(value)",
+      "new": "value.strip().lower() not in {\"off\", \"false\", \"0\"}"
+    },
+    {
+      "id": "B",
+      "old": "bool(value)",
+      "new": "value.lower() in {\"on\", \"true\", \"1\"}"
+    },
+    {
+      "id": "C",
+      "old": "bool(value)",
+      "new": "value.strip().lower() in {\"on\", \"true\", \"yes\"}"
+    },
+    {
+      "id": "D",
+      "old": "bool(value)",
+      "new": "value.strip().lower() in {\"on\", \"true\", \"1\"}"
+    }
+  ],
+  "expected": "D"
+}

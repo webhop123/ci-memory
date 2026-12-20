@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>CI Memory · CI repair benchmark</title>
+  <style>
+    :root {
+      --paper:#f6f7f5; --ink:#18232f; --muted:#576570; --soft:#edf0ee;
+      --line:#dce2df; --history:#44587c; --shared:#008066; --dark:#00654e; --bad:#a3381a;
+      --mono:ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+    }
+    * { box-sizing:border-box }
+    body { margin:0; color:var(--ink); font:15px/1.48 system-ui,sans-serif; background:var(--paper); font-variant-numeric:tabular-nums }
+    button,select,a { font:inherit; color:inherit; cursor:pointer; touch-action:manipulation }
+    button { background:none; padding:0; border:0 }
+    a { text-decoration:none }
+    a:hover { text-decoration:underline; text-underline-offset:4px }
+    :focus-visible { outline:3px solid #2874bc; outline-offset:2px }
+    h1,h2,h3,h4,p { margin:0 }
+    h1 { font-size:clamp(30px,4vw,46px); font-weight:660; letter-spacing:-.052em; line-height:1.15 }
+    h2 { font-size:23px; letter-spacing:-.035em; font-weight:670 }
+    p { color:var(--muted) }
+    svg { display:block; flex:none }
+    .wrap { width:min(1160px,92%); margin:auto }
+    .row { display:flex; align-items:center; gap:12px }
+    .split { display:flex; align-items:center; justify-content:space-between; gap:12px }
+    .mono { font:13px/1.45 var(--mono); overflow-wrap:anywhere }
+    .label { font:600 11px/1.4 var(--mono); color:var(--muted); text-transform:uppercase; letter-spacing:.09em }
+    .dim { color:var(--muted) }
+    .positive { color:var(--dark) }
+    .negative { color:var(--bad) }
+    .action, select { display:inline-flex; align-items:center; justify-content:center; gap:8px; border:1px solid #cdd5d2; padding:8px 13px; background:white; border-radius:7px; font-size:13px; font-weight:550; min-height:37px }
+    .action:hover,select:hover { background:var(--soft); border-color:#b6c1bf }
+    .top { border-bottom:1px solid var(--line); background:white }
+    .top .wrap { height:64px; font-size:14px; font-weight:540 }
+    .brand { font-size:20px; font-weight:730; letter-spacing:-.045em; gap:10px }
+    .tools { gap:24px }
+    .heading { margin:36px 0 25px; align-items:flex-end }
+    .kicker { margin-bottom:9px; font-weight:700; color:var(--dark) }
+    .meta { margin-top:11px; display:flex; flex-wrap:wrap; gap:4px 16px; font-size:14px; color:var(--muted) }
+    .meta span { border-left:1px solid #bec8c5; padding-left:16px }
+    .meta span:first-child { border:0; padding:0 }
+    .meta .mono { align-self:center }
+    .panel { border:1px solid #d3dbd7; border-radius:14px; background:#fff; box-shadow:0 2px 3px #19293905 }
+    .hero { display:grid; grid-template-columns:31% 1fr; gap:0; padding:28px 30px 26px }
+    .headline { display:flex; flex-direction:column; justify-content:center; padding-right:26px; border-right:1px solid var(--line) }
+    #delta { font-size:clamp(46px,6vw,79px); letter-spacing:-.076em; line-height:1.07; font-weight:640 }
+    #effect { font-size:19px; font-weight:600; letter-spacing:-.028em; line-height:1.3; margin:8px 0 12px }
+    #explain { max-width:32ch; font-size:14px }
+    .plot { min-width:0; padding-left:30px }
+    .legend { gap:16px; flex-wrap:wrap }
+    .key { display:inline-flex; align-items:center; gap:8px; font-weight:600; font-size:14px; white-space:nowrap }
+    .key::before { content:""; display:inline-block; width:10px; height:10px; border-radius:2px; background:var(--history) }
+    .key.shared::before { background:var(--shared) }
+    .switch { background:var(--soft); display:inline-flex; gap:3px; padding:3px; border-radius:8px }
+    .switch button { border-radius:6px; padding:6px 14px; font-size:13px; font-weight:580; color:var(--muted) }
+    .switch button[aria-pressed="true"] { background:white; color:var(--ink); box-shadow:0 1px 3px #071d2d25 }
+    #chart { position:relative; margin-top:12px; min-height:184px }
+    #chart svg { width:100%; overflow:visible }
+    #chart text { fill:var(--muted); font:11px var(--mono) }
+    .bars { cursor:pointer; outline:none }
+    .hit { fill:transparent }
+    .bars:hover .hit,.bars:focus .hit { fill:#f1f6f4 }
+    .bars:focus-visible .hit { stroke:#2874bc; stroke-width:2 }
+    .bars:hover text,.bars:focus text { fill:var(--ink); font-weight:bold }
+    #tip { position:absolute; z-index:1; width:max-content; max-width:min(100%,282px); padding:10px 13px; font-size:13px; color:white; background:#18232ff5; border-radius:7px; bottom:74%; pointer-events:none; box-shadow:0 3px 10px #071d2d24 }
+    #tip strong { display:block; margin-bottom:3px; font-weight:600 }
+    .caption { font-size:12px; margin:2px 0 0; color:var(--muted) }
+    table { width:100%; border-collapse:collapse; text-align:right; font-size:14px }
+    th,td { padding:13px 16px; border-bottom:1px solid var(--line); vertical-align:middle }
+    th { font-weight:590; font-size:12px; color:var(--muted); background:#f7f9f8 }
+    th:first-child,td:first-child { padding-left:29px; text-align:left }
+    th:last-child,td:last-child { padding-right:29px }
+    tr:last-child td { border-bottom:0 }
+    .score { border-top:1px solid var(--line) }
+    .score td { font-weight:540; font-size:16px }
+    .note { border-top:1px solid var(--line); font-size:13px; padding:14px 29px; line-height:1.55 }
+    .section { margin:34px 0 15px }
+    .section p { font-size:14px; margin-top:3px }
+    .cases { overflow:hidden }
+    #cases th:nth-child(2),#cases td:nth-child(2) { text-align:left }
+    #cases :is(td,th):first-child { padding-right:0; width:1%; color:var(--muted) }
+    #cases td:nth-child(2) { width:42% }
+    #cases td { padding-top:15px; padding-bottom:15px }
+    #cases tr:has(td) { cursor:pointer }
+    #cases tr:has(td):is(:hover,:focus-within) { background:#f1f8f5 }
+    #cases button { text-align:left; font-size:14px; font-weight:580; letter-spacing:-.01em }
+    #cases button:hover { color:var(--dark) }
+    #cases .pill { font-size:12px; font-weight:650; border-radius:5px; padding:3px 8px; display:inline-block }
+    .good { background:#e1f5ec; color:var(--dark) }
+    .warn { background:#ffede4; color:var(--bad) }
+    .changes { color:var(--muted); font-size:12px; margin-top:3px }
+    #cases td:last-child { width:1%; padding-left:0 }
+    .method { display:grid; grid-template-columns:1fr 1fr; gap:12px 44px; margin-bottom:34px; align-items:start }
+    .method p { line-height:1.65; font-size:14px; margin-bottom:10px }
+    .method h3 { margin-bottom:5px; font-size:15px }
+    .method table th { background:none }
+    .method :is(td,th) { padding:10px 6px }
+    .method .caption { font-size:12px }
+    .method details { margin-top:16px }
+    .method pre { background:#eaeef0 }
+    #probe-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px; margin:0; padding:20px 28px }
+    #probe-stats dt { font-size:13px; font-weight:570; color:var(--muted) }
+    #probe-stats dd { margin:3px 0 0; font-size:24px; font-weight:640; letter-spacing:-.03em }
+    #probe-stats small { font-size:12px; font-weight:450; color:var(--muted); letter-spacing:0; display:block }
+    #probe-view { padding:14px 28px; margin:0 }
+    #probe-view label { font-size:13px; font-weight:600; display:block; margin:18px 0 6px }
+    #probe-case { max-width:100%; text-overflow:ellipsis }
+    #probe-info { margin:10px 0 16px; font-size:14px }
+    #probe-answers :is(td,th) { padding-inline:10px }
+    #probe-prompts h3 { margin-top:16px; font-size:14px }
+    footer { padding:21px 0; border-top:1px solid var(--line); font-size:13px; color:var(--muted) }
+
+    /* The case viewer keeps both runs on screen while the reader follows a handoff. */
+    body:has(dialog[open]) { overflow:hidden }
+    dialog { padding:0; width:min(1040px,95vw); color:inherit; border:0; border-radius:14px; max-height:92dvh; overscroll-behavior:contain; box-shadow:0 20px 80px #071d2d38 }
+    dialog::backdrop { background:#0e1e2d94 }
+    .toolbar { position:sticky; top:0; z-index:3; padding:12px 25px; border-bottom:1px solid var(--line); background:white }
+    .toolbar .row { gap:6px }
+    .toolbar .action { padding:8px; min-height:34px }
+    #close { margin-left:10px; border-color:transparent }
+    .detail { padding:22px 26px 26px }
+    .detail h2 { font-size:24px; line-height:1.25 }
+    .detail p { font-size:14px; margin:6px 0 15px; line-height:1.55 }
+    .detail h3 { font-size:16px; font-weight:640; margin:14px 0 6px }
+    .detail h4 { font-size:13px; font-weight:600; margin:14px 0 6px }
+    .detail table { border-bottom:1px solid var(--line) }
+    .detail th,.detail td { padding:10px 12px }
+    .nav { display:flex; gap:24px; margin:12px 0 18px; border-bottom:1px solid var(--line) }
+    .nav button { padding:12px 0; font-size:14px; font-weight:600; color:var(--muted); border-bottom:2px solid transparent }
+    .nav button[aria-pressed="true"] { color:var(--dark); border-color:var(--shared) }
+    .pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px }
+    .pair > div { min-width:0 }
+    details { border-top:1px solid var(--line); padding:10px 0; margin-top:8px; overflow-wrap:anywhere }
+    summary { cursor:pointer; font-size:14px; font-weight:550 }
+    summary:hover { color:var(--dark) }
+    pre { white-space:pre-wrap; overflow-wrap:anywhere; font:13px/1.52 var(--mono); padding:12px; border-radius:6px; background:#f3f5f6; color:#1e3544; margin:8px 0 }
+    .removed { color:#753527; background:#fff1ef }
+    .added { color:#074d40; background:#e9f7f1 }
+    .pair .mono { font-size:12px }
+    @media (max-width:1000px) {
+      .wrap { width:94% }
+      .hero { padding:22px }
+      .headline { padding-right:18px }
+      .plot { padding-left:22px }
+      td,th,.detail td,.detail th { padding:11px 9px }
+      th:first-child,td:first-child { padding-left:18px }
+      th:last-child,td:last-child { padding-right:18px }
+      .note { padding:14px 18px }
+      .method { gap:20px }
+      #probe-stats, #probe-view { padding-inline:18px }
+      .method :is(td,th) { padding:10px 3px }
+    }
+    @media (max-width:800px) {
+      .wrap { width:92% }
+      .hero,.method,.pair { grid-template-columns:1fr }
+      #probe-stats { grid-template-columns:1fr 1fr; gap:15px 9px }
+      #probe-answers :is(td,th), #probe-answers tbody tr { padding-inline:0 }
+      #probe-answers tbody tr { grid-template-columns:1fr 1fr }
+      .headline { border:none; padding:0 0 22px }
+      #delta { font-size:60px }
+      #effect { margin:4px 0 7px }
+      #explain { max-width:none }
+      .plot { padding:0 }
+      .meta { gap:3px 12px }
+      .meta span { padding-left:12px }
+      .meta .mono { flex-basis:100%; border:none; padding:0; margin-top:4px }
+      .adaptive :is(thead,tbody,tr) { display:block }
+      .adaptive thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+      .adaptive tbody tr { display:grid; grid-template-columns:1fr 1fr; gap:10px 14px; padding:15px 20px; border-bottom:1px solid var(--line) }
+      .adaptive tbody tr:last-child { border-bottom:none }
+      .adaptive td,.adaptive td:first-child,.adaptive td:last-child,#cases td { border:none; padding:0; text-align:left }
+      .adaptive td[data-label]::before { content:attr(data-label); display:block; font-size:11px; color:var(--muted); font-weight:540 }
+      .adaptive td:first-child { grid-column:1/-1 }
+      .adaptive:not(#cases) tr { grid-template-columns:repeat(3,1fr) }
+      #cases tbody tr { grid-template-columns:repeat(3,1fr); position:relative; gap:8px 16px }
+      #cases td:nth-child(2) { width:auto; grid-column:1/-1; padding-right:18px }
+      #cases td:first-child { width:auto; grid-column:1; font-size:12px; grid-row:1 }
+      #cases td:nth-child(6) { grid-row:1; grid-column:2/-1; text-align:right }
+      #cases td:nth-child(6)::before { display:none }
+      #cases td:last-child { position:absolute; width:16px; right:15px; top:48px }
+      .section { align-items:flex-start; flex-wrap:wrap }
+      .heading { margin:24px 0 18px }
+      .toolbar { padding:9px 17px }
+      .detail { padding:17px }
+      .detail table tr { padding:12px 0 }
+      .pair { gap:6px }
+      .nav { gap:15px }
+    }
+    @media (max-width:540px) {
+      .top .wrap { height:58px }
+      .brand { font-size:18px; gap:6px }
+      .tools { gap:12px }
+      .tools a { font-size:12px }
+      .action { font-size:12px; padding:7px 10px }
+      .action span, .tools svg { display:none }
+      .hero { padding:18px 16px 14px }
+      .plot .split { flex-wrap:wrap-reverse }
+      .legend { gap:12px }
+      .key { font-size:13px }
+      .switch button { padding:6px 10px }
+      .adaptive tbody tr { padding:14px 16px; gap:8px }
+      .score td { font-size:14px }
+      .adaptive td[data-label]::before { font-size:10.5px }
+      .note { font-size:12px; padding:12px 16px }
+      #probe-stats dd { font-size:19px }
+      #probe-stats dt, #probe-stats small { font-size:11px }
+      .nav button { font-size:13px }
+      .detail h2 { font-size:21px }
+      .detail table tr { padding:12px 0 }
+      .detail { padding:15px }
+      dialog { max-width:100%; width:100%; height:100dvh; max-height:100dvh; border-radius:0 }
+      .toolbar { gap:6px }
+      #close { margin-left:2px }
+    }
+    @media print {
+      .tools,.switch,.section select,#tip,#cases td:last-child,.caption { display:none }
+      body { background:white }
+      .wrap { width:100% }
+      .panel { break-inside:avoid }
+    }
+  </style>
+</head>
+<body>
+<header class="top" id="top">
+  <div class="wrap split">
+    <div class="row brand">
+      <svg viewBox="0 0 34 34" width="33" height="33" aria-hidden="true">
+        <rect width="34" height="34" fill="#18232f" rx="9"/>
+        <path d="M14 9H9v16h5M20 9h5v16h-5" fill="none" stroke="white" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="m13 17 3.1 3.3 6-7" fill="none" stroke="#70e8be" stroke-width="2.7"/>
+      </svg>
+      CI Memory
+    </div>
+    <div class="row tools">
+      <a href="#method">Method</a>
+      <button class="action" id="export" aria-label="Export report data as JSON">
+        <svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true">
+          <path d="M8 1v9m-4-4 4 4 4-4M2 10v4h12v-4"/>
+        </svg>
+        Export <span>JSON</span>
+      </button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <noscript>Enable JavaScript to inspect the embedded benchmark data.</noscript>
+  <section class="heading">
+    <div class="label kicker" id="stamp"></div>
+    <h1>CI repair benchmark</h1>
+    <div class="meta" id="meta"></div>
+  </section>
+  <section class="panel" aria-label="Paired run summary">
+    <div class="hero">
+      <div class="headline" aria-live="polite">
+        <div id="delta"></div>
+        <h2 id="effect"></h2>
+        <p id="explain"></p>
+      </div>
+      <div class="plot">
+        <div class="split">
+          <div class="row legend" id="legend"></div>
+          <div class="switch" role="group" aria-label="Chart metric">
+            <button id="tokens" aria-pressed="true">Tokens</button>
+            <button id="latency" aria-pressed="false">Latency</button>
+          </div>
+        </div>
+        <div id="chart"></div>
+        <p class="caption">Select a bar pair to inspect the agent trace for that case.</p>
+      </div>
+    </div>
+    <table class="score adaptive" id="score" aria-label="Benchmark totals and averages"></table>
+    <p class="note" id="note"></p>
+  </section>
+  <section>
+    <div class="split section">
+      <div>
+        <h2>Case explorer</h2>
+        <p id="case-hint"></p>
+      </div>
+      <select id="sort" aria-label="Sort cases">
+        <option value="original">Run order</option>
+        <option value="best">Most improved</option>
+        <option value="worst">Least improved</option>
+        <option value="quality">Changed quality first</option>
+      </select>
+    </div>
+    <div class="panel cases">
+      <table class="adaptive" id="cases" aria-label="CI failure cases"></table>
+    </div>
+  </section>
+  <section id="sensitivity" hidden>
+    <div class="section">
+      <h2>Answer order sensitivity</h2>
+      <p id="probe-intro"></p>
+    </div>
+    <div class="panel">
+      <dl id="probe-stats"></dl>
+      <p id="probe-meter" class="note"></p>
+      <details id="probe-view">
+        <summary>Compare original and rotated prompts</summary>
+        <label for="probe-case">CI failure</label>
+        <select id="probe-case"></select>
+        <p id="probe-info" aria-live="polite"></p>
+        <table class="adaptive" id="probe-answers" aria-label="Repair decisions by answer order"></table>
+        <div class="pair" id="probe-prompts"></div>
+      </details>
+    </div>
+  </section>
+  <section id="control-review" hidden>
+    <div class="section">
+      <div><h2>Does search beat a short handoff?</h2>
+      <p>Review only · one decision per case</p></div>
+    </div>
+    <div class="panel">
+      <table id="review-scores" class="adaptive" aria-label="Context sizes for Review"></table>
+      <div style="padding:18px 24px">
+        <p id="review-delta"></p>
+        <p>The compact replay sends all three failure notes and the verified patch. Meko sends one retrieved note and the same patch. The earlier decisions, model and test menu are fixed between those two conditions. Each chosen test is rerun before and after the fix.</p>
+        <p class="caption">Full history is a reference from separate runs and can include different repair attempts. The compact replay is an additional experiment outside the headline totals.</p>
+        <details><summary>Compare the reviewer inputs</summary>
+          <select id="review-select" aria-label="Choose a case for Review" style="margin:14px 0;max-width:100%"></select>
+          <div class="pair" id="review-compare"></div>
+        </details>
+      </div>
+    </div>
+  </section>
+  <section id="method">
+    <h2 class="section">How to read the results</h2>
+    <div class="method">
+      <div id="protocol"></div>
+      <div>
+        <h3>Token use by agent</h3>
+        <table id="stages" aria-label="Total tokens per agent"></table>
+        <p class="caption">Prompt and completion tokens summed across all paired cases.</p>
+        <h3>Which edit did the model pick first?</h3>
+        <table id="choices" aria-label="Distribution of first choices"></table>
+        <p class="caption" id="control"></p>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>
+  <div class="wrap split"><span>CI Memory · Offline report</span><a href="#top">Back to top ↑</a></div>
+</footer>
+<dialog id="viewer" aria-labelledby="case-title">
+  <div class="toolbar split">
+    <div class="label" id="case-label"></div>
+    <div class="row">
+      <button class="action" id="back" aria-label="Previous case" title="Previous case">←</button>
+      <button class="action" id="forward" aria-label="Next case" title="Next case">→</button>
+      <button class="action" id="close" aria-label="Close case" title="Close case" autofocus>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5"><path d="M3 3l10 10M3 13 13 3"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="detail">
+    <h2 id="case-title"></h2>
+    <p id="issue"></p>
+    <table class="adaptive" id="case-summary" aria-label="Case outcomes"></table>
+    <nav class="nav" id="tabs" aria-label="Case evidence"></nav>
+    <div id="evidence"></div>
+  </div>
+</dialog>
+<script type="application/json" id="data">__CI_MEMORY_JSON__</script>
+<script>
+'use strict'
+const byId = id => document.getElementById(id)
+const embedded = byId('data').textContent.trim()
+const report = embedded.startsWith('{') ? JSON.parse(embedded) : {results:[]}
+const cases = report.results
+const count = cases.length
+const arms = ['baseline', 'shared']
+const names = {baseline: 'Full history', shared: report.backend}
+const escapeText = value => String(value ?? '').replace(/[&<>"']/g, c => ({
+  '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+})[c])
+const num = (n, precision=0) => n.toLocaleString('en-US', { maximumFractionDigits: precision })
+const duration = ms => ms < 1000 ? `${num(ms, 1)} ms` : `${num(ms / 1000, 2)} s`
+const usd = n => n.toLocaleString('en-US', {style:'currency', currency:'USD', maximumFractionDigits:6})
+const sum = (arm, read) => cases.reduce((acc, item) => acc + Number(read(item[arm], item)), 0)
+const nn = i => String(i + 1).padStart(2, '0')
+const key = arm => `<span class="key ${arm}">${escapeText(names[arm])}</span>`
+const ratio = (a, b) => a ? 100 * (b - a) / a : b ? null : 0
+const difference = (a, b) => {
+  const delta = ratio(a,b)
+  if (delta === null) return '—'
+  const sign = delta > 0 ? '+' : delta < 0 ? '−' : ''
+  const color = delta > 0 ? 'negative' : delta < 0 ? 'positive' : 'dim'
+  return `<span class="${color}">${sign}${num(Math.abs(delta),1)}%</span>`
+}
+function table(id, labels, rows) {
+  const header = labels.map(label => `<th scope="col">${escapeText(label)}</th>`).join('')
+  const body = rows.map(row => '<tr>' + row.map((cell,i) =>
+    `<td${i ? ` data-label="${escapeText(labels[i])}"` : ''}>${cell}</td>`).join('') + '</tr>').join('')
+  byId(id).innerHTML = `<thead><tr>${header}</tr></thead><tbody>${body}</tbody>`
+}
+function overview() {
+  const date = new Date(report.created)
+  const stamp = Number.isNaN(date.valueOf()) ? report.created : date.toLocaleDateString('en-GB',
+      {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'})
+  const progress = count < report.task_count ? `Partial run · ${count} of ${report.task_count} cases` : 'Paired evaluation'
+  byId('stamp').textContent = `${progress} · ${stamp}`
+  byId('meta').innerHTML = `<span>${count} paired ${count === 1 ? 'case' : 'cases'}</span><span>${cases[0].baseline.steps.length} agents</span>
+    <span class="mono">${escapeText(report.model)}</span>`
+  byId('legend').innerHTML = arms.map(key).join('')
+  table('score', ['Context', 'Total tokens', 'Tokens / case', 'Time / case', 'First choice', 'Witness', 'Verified', 'API cost'],
+    arms.map(arm => [
+      key(arm), num(sum(arm, r => r.tokens)), num(sum(arm, r => r.tokens) / count, 1),
+      duration(sum(arm, r => r.latency_ms) / count), `${sum(arm,(r,c) => r.first_choice === c.expected)}/${count}`,
+      `${sum(arm,r => r.witness_passed)}/${count}`, `${sum(arm,r => r.passed)}/${count}`, usd(sum(arm, r => r.cost_usd))
+    ]))
+  const local = report.backend === 'Local index'
+  const [a,b] = arms.map(arm => sum(arm, r => r.attempts.length))
+  byId('note').textContent = (local ? 'This pilot uses a local index. Meko was not connected. ' : '') +
+    'First choice scores the initial edit. Witness scores the reviewer’s test selection. Verified counts correct repairs after retries. ' +
+    `Edit attempts totaled ${a} with full history and ${b} with ${report.backend}.`
+  const menu = ['A','B','C','D']
+  const distribution = getter => menu.map(id => cases.filter(row => getter(row) === id).length)
+  table('choices', ['Context',...menu], [
+    ...arms.map(k => [key(k),...distribution(row => row[k].first_choice)]),
+    ['Answer key',...distribution(row => row.expected)]
+  ])
+  const sequential = cases.reduce((n, row) => n + menu.indexOf(row.expected) + 1, 0)
+  byId('control').textContent =
+    'A fixed A to D search would take ' + sequential + ' attempts on these answer keys. ' +
+    'Compare that with ' + a + ' for full history and ' + b + ' for ' + report.backend +
+    '. The fixed order is a calculated reference.'
+  byId('protocol').innerHTML = `<h3>Paired runs</h3>
+    <p>Both runs start with the same CI failure and candidate edits. One team passes the full history along. The other retrieves selected context from ${escapeText(report.backend)}. Run order alternates between cases.</p>
+    <h3>Quality checks</h3>
+    <p>The model picks an edit from a fixed menu. First choice measures whether that pick was correct. If tests fail, the runner tries the remaining edits in order until one passes. A verified repair passes the suite and matches the expected edit.</p>
+    <p>The reviewer selects a regression witness. That test must fail or encounter a collection error before the repair and pass afterward.</p>
+    <h3>Measurement limits</h3>
+    <p>The chart compares each case against full history. The headline uses totals across cases. Average time includes model calls, context handling and test runs. Local inference has no API bill. Hardware and electricity costs are excluded.</p>
+    <p>Counts cover the coding model. Meko uses separate local embeddings. The comparison combines extraction and retrieval, so it cannot isolate the benefit of semantic search. A verified result can come from retries alone.</p>`
+  const environment = ['created','platform','python','pytest','runtime','model','weights_sha256','backend','meko_pack','run_id']
+    .filter(field => report[field]).map(field => field + '   ' + report[field])
+  byId('protocol').insertAdjacentHTML('beforeend',details('Run metadata',pre(environment.join('\n'))))
+  const stages = cases[0].baseline.steps.map(s => s.agent)
+  table('stages', ['Agent', names.baseline, names.shared, 'Change'], stages.map(agent => {
+    const totals = arms.map(arm => sum(arm, r => r.steps.filter(s => s.agent === agent)
+      .reduce((n,s) => n + s.prompt_tokens + s.completion_tokens, 0)))
+    return [escapeText(agent), num(totals[0]), num(totals[1]), difference(...totals)]
+  }))
+}
+// A rotated reply names a position. Compare edit IDs only after mapping it back.
+function reviewControl(extra) {
+  byId('control-review').hidden = false
+  const label = ['Full history','Compact, no search',report.backend]
+  const plans = [cases.map(c=>c.baseline.steps[2]), extra, cases.map(c=>c.shared.steps[2])]
+  const counts = plans.map(steps=>steps.reduce((sum,s)=>sum+s.prompt_tokens+s.completion_tokens,0))
+  const successes = [cases.map(c=>c.baseline),extra,cases.map(c=>c.shared)].map(rows=>rows.filter(r=>r.witness_passed).length)
+  table('review-scores',['Handoff','Review tokens','Mean per case','Valid witnesses'],label.map((title,i)=>[
+    escapeText(title),num(counts[i]),num(counts[i]/cases.length,1),successes[i]+'/'+cases.length
+  ]))
+  const delta = counts[1]-counts[2]
+  byId('review-delta').textContent = report.backend + ' used ' + num(Math.abs(delta)) + (delta>=0?' fewer':' more') +
+    ' review tokens than the compact replay (' + num(100*Math.abs(delta)/counts[1],1) + '%).'
+  const select=byId('review-select')
+  select.innerHTML=cases.map((c,i)=>'<option value="'+i+'">'+escapeText(c.title)+'</option>').join('')
+  select.onchange=()=>{
+    const i=select.selectedIndex
+    byId('review-compare').innerHTML=[1,2].map(k=>{
+      const step=plans[k][i]
+      return '<div><h3>'+escapeText(label[k])+' · '+num(step.prompt_tokens+step.completion_tokens)+
+        ' tokens</h3><p>'+escapeText(step.decision)+'</p>'+pre(step.prompt)+'</div>'
+    }).join('')
+  }
+  select.onchange()
+}
+function sensitivity(probes) {
+  const pairs = probes.map(p => {
+    const index = cases.findIndex(c => c.id === p.id)
+    const item = cases[index]
+    return {p, index, item, first:item?.shared.first_choice, repair:item?.shared.steps.find(s => s.agent === 'Repair')}
+  })
+  if (pairs.some(row => !row.repair)) return
+  byId('sensitivity').hidden = false
+  byId('probe-intro').textContent =
+    `The Repair agent saw the same ${report.backend} context with the edits in a different order. A repeated letter can now select a different edit.`
+  const fraction = matches => `${pairs.filter(matches).length}/${pairs.length}`
+  const original = fraction(({item,first}) => first === item.expected)
+  const rotated = fraction(({item,p}) => p.mapped === item.expected)
+  const stats = [
+    ['Same edit', fraction(({p,first}) => p.mapped === first), 'Stable first choices'],
+    ['Correct both times', fraction(({item,p,first}) => first === item.expected && p.mapped === first), 'Matched the answer key'],
+    ['Same letter', fraction(({p,first}) => p.output === first), 'Repeated position'],
+    ['First choice correct', `${original} → ${rotated}`, 'Original → rotated']
+  ]
+  byId('probe-stats').innerHTML = stats.map(([label,value,hint]) =>
+    `<div><dt>${label}</dt><dd>${value}<small>${hint}</small></dd></div>`).join('')
+  const total = field => probes.reduce((n,p) => n+p[field],0)
+  const input = total('prompt_tokens'), output = total('completion_tokens')
+  byId('probe-meter').textContent = `${num(probes.length)} extra ${probes.length === 1 ? 'call' : 'calls'} used ${num(input+output)} tokens (${num(input)} prompt + ${num(output)} output) and took ${duration(total('latency_ms'))}. The paired benchmark excludes these replays.`
+  const chooser = byId('probe-case')
+  chooser.innerHTML = pairs.map(({item,index},i) =>
+    `<option value="${i}">${nn(index)} · ${escapeText(item.title)}</option>`).join('')
+  chooser.onchange = () => {
+    const {item,p,first,repair} = pairs[chooser.selectedIndex]
+    byId('probe-info').textContent = `The expected edit is ${item.expected}. In the rotated prompt, answer ${p.output} selects the original edit ${p.mapped}.`
+    const row = (name,sequence,reply,edit,step) => [
+      name, escapeText([...sequence].join(' · ')), escapeText(reply),
+      escapeText(edit) + (edit === item.expected ? ' ✓' : ' ✗'),
+      num(step.prompt_tokens + step.completion_tokens), duration(step.latency_ms)
+    ]
+    table('probe-answers',['Prompt','Edit order','Letter','Original edit','Tokens','Time'],[
+      row('Original', item.candidates.map(c => c.id), first, first, repair),
+      row('Rotated', p.order, p.output, p.mapped, p)
+    ])
+    byId('probe-prompts').innerHTML =
+      `<div><h3>Original prompt</h3>${pre(repair.prompt)}</div><div><h3>Rotated prompt</h3>${pre(p.prompt)}</div>`
+  }
+  chooser.onchange()
+}
+let metric = 'tokens'
+const values = item => arms.map(arm => item[arm][metric])
+const format = n => metric === 'tokens' ? num(n) : duration(n)
+
+function showMetric(next) {
+  metric = next
+  const tokens = metric === 'tokens'
+  byId('tokens').setAttribute('aria-pressed', tokens)
+  byId('latency').setAttribute('aria-pressed', !tokens)
+  const [a,b] = arms.map(arm => sum(arm, r => r[metric]))
+  const delta = ratio(a,b)
+  const direction = delta === null || !delta ? 'change in' : delta > 0 ? 'more' : tokens ? 'fewer' : 'less'
+  byId('delta').className = delta < 0 ? 'positive' : delta > 0 ? 'negative' : ''
+  byId('delta').textContent = delta === null ? '—' : `${num(Math.abs(delta),1)}%`
+  byId('effect').textContent = `${direction} ${tokens ? 'tokens' : 'time'} per case`
+  byId('explain').textContent = tokens
+    ? `Full history used ${num(a)} tokens in total. ${report.backend} used ${num(b)}.`
+    : `Full history took ${duration(a)} in total. ${report.backend} took ${duration(b)}.`
+  byId('case-hint').textContent = `Comparing ${tokens ? 'total tokens' : 'elapsed time'} for each pair. Open a case to see the evidence.`
+  chart()
+  list()
+}
+
+function chart() {
+  const area = byId('chart')
+  const width = Math.round(area.getBoundingClientRect().width)
+  if (!width) return
+  const peak = Math.max(1, ...cases.flatMap(values))
+  const base = 10 ** Math.floor(Math.log10(peak / 4))
+  const step = base * [1,1.5,2,2.5,3,4,5,6,8,10].find(x => x * base * 4 >= peak)
+  const tick = n => metric === 'tokens' ? num(n,1) : n < 1000 ? num(n,1)+'ms' : num(n/1000,2)+'s'
+  const pad = Math.max(...[0,1,2,3,4].map(i => tick(i*step).length))*7 + 12
+  const lane = (width - pad) / count
+  const w = Math.min(23, lane * 0.32)
+  const lines = [0,1,2,3,4].map(i => {
+    const y = 158 - i * 37
+    return `<line x1="${pad}" y1="${y}" x2="${width}" y2="${y}" stroke="#dce2df" stroke-dasharray="${i ? '3 4' : '0'}"/>
+      <text x="${pad-9}" y="${y+4}" text-anchor="end">${tick(i*step)}</text>`
+  })
+  const groups = cases.map((item, i) => {
+    const x = pad + lane * (i+.5), data = values(item)
+    const description = arms.map((arm,j) => `${names[arm]} ${format(data[j])}`).join(' · ')
+    const bars = data.map((value,j) => {
+      const h = value / step * 37
+      return `<rect x="${x + (j ? 1 : -w-1)}" width="${w}" y="${158-h}" height="${h}" rx="1.8" fill="var(--${j ? 'shared' : 'history'})"/>`
+    }).join('')
+    return `<g tabindex="0" role="button" class="bars" aria-label="${escapeText(item.title + '. ' + description)}">
+      <rect class="hit" x="${x-lane/2+1}" y="2" width="${Math.max(1,lane-2)}" height="179" rx="5"/>
+      ${bars}<text x="${x}" y="176" text-anchor="middle">${nn(i)}</text></g>`
+  })
+  area.innerHTML = `<svg height="184" viewBox="0 0 ${width} 184" aria-label="${metric === 'tokens' ? 'Tokens' : 'Latency'} by case">
+    ${lines.join('')}${groups.join('')}</svg><div id="tip" hidden></div>`
+  const tip = byId('tip')
+  area.querySelectorAll('.bars').forEach((g, i) => {
+    const show = () => {
+      tip.innerHTML = `<strong>${escapeText(cases[i].title)}</strong>${escapeText(arms.map(arm =>
+        names[arm]+' '+format(cases[i][arm][metric])).join(' · '))}`
+      tip.hidden = false
+      tip.style.left = Math.max(0,Math.min(width-tip.offsetWidth, pad + lane*(i+.5)-tip.offsetWidth/2))+'px'
+    }
+    g.onmouseenter = g.onfocus = show
+    g.onmouseleave = g.onblur = () => { tip.hidden = true }
+    g.onclick = () => inspect(i)
+    g.onkeydown = e => {
+      if (['Enter',' '].includes(e.key)) { e.preventDefault(); inspect(i) }
+    }
+  })
+}
+
+let order = []
+function list() {
+  const change = i => ratio(...values(cases[i])) ?? Infinity
+  const changes = item => {
+    const a = item.baseline, b = item.shared
+    const notes = []
+    if (a.first_choice !== b.first_choice) notes.push(`First choice ${a.first_choice} → ${b.first_choice}`)
+    if (a.witness_passed !== b.witness_passed) notes.push(b.witness_passed ? 'Witness improved' : 'Witness regressed')
+    return notes
+  }
+  const changesFirst = i => {
+    const {baseline:a, shared:b, expected} = cases[i]
+    return 4 * (a.passed !== b.passed) + 2 * (a.witness_passed !== b.witness_passed) +
+      ((a.first_choice === expected) !== (b.first_choice === expected))
+  }
+  order = cases.map((c,i) => i)
+  switch (byId('sort').value) {
+    case 'best': order.sort((a,b) => change(a)-change(b)); break
+    case 'worst': order.sort((a,b) => change(b)-change(a)); break
+    case 'quality': order.sort((a,b) => changesFirst(b)-changesFirst(a)); break
+  }
+  table('cases', ['#','CI failure',names.baseline,names.shared,'Change','Verified',''], order.map(i => {
+    const item = cases[i]
+    const status = item.baseline.passed ? item.shared.passed ? 'Both verified' : 'History only' :
+      item.shared.passed ? escapeText(names.shared)+' only' : 'Neither verified'
+    const notes = changes(item)
+    const note = notes.length ? `<div class="changes">${escapeText(notes.join(' · '))}</div>` : ''
+    return [`<span class="mono">${nn(i)}</span>`,
+      `<button aria-haspopup="dialog">${escapeText(item.title)}</button>${note}`, ...values(item).map(format),
+      difference(...values(item)), `<span class="pill ${item.baseline.passed && item.shared.passed ? 'good' : 'warn'}">${status}</span>`,
+      '<span class="dim" aria-hidden="true">›</span>']
+  }))
+  document.querySelectorAll('#cases tbody tr').forEach((row,i) => row.onclick = () => inspect(order[i]))
+}
+
+/* Use escaped text for every value from a trace, including model and test output. */
+const pre = (value, cls='') => `<pre class="${cls}">${escapeText(value)}</pre>`
+const check = pass => pass ? '<span class="positive">Pass</span>' : '<span class="negative">Fail</span>'
+const details = (label, content, open=false) =>
+  `<details${open ? ' open' : ''}><summary>${label}</summary>${content}</details>`
+const pair = render => `<div class="pair">${arms.map(arm => `<div>${render(arm)}</div>`).join('')}</div>`
+const viewer = byId('viewer')
+let current, tab = 0, stage = 1
+function inspect(i, keepSelection=false) {
+  current = i
+  if (!keepSelection) { tab = 0; stage = 1 }
+  const item = cases[i]
+  byId('case-label').textContent = `Case ${nn(i)} / ${count}`
+  byId('case-title').textContent = item.title
+  byId('issue').textContent = item.issue
+  table('case-summary',['Context','Tokens','Time','First choice','Witness','Final edit','Verified'], arms.map(arm => {
+    const r = item[arm]
+    const picked = r.first_choice === item.expected
+    const pick = `<span class="${picked ? 'positive' : 'negative'}">${escapeText(r.first_choice ?? '—')} ${picked ? '✓' : '✗'}</span>`
+    return [key(arm),num(r.tokens),duration(r.latency_ms),pick,check(r.witness_passed),
+      escapeText(r.selected ?? '—'),check(r.passed)]
+  }))
+  byId('tabs').innerHTML = ['Agent trace','Test runs','Source & edits'].map((label,n) =>
+    `<button aria-pressed="${n===tab}">${label}</button>`).join('')
+  byId('tabs').querySelectorAll('button').forEach((button,n) => button.onclick = () => {
+    tab = n
+    evidence()
+  })
+  evidence()
+  if (!viewer.open) viewer.showModal()
+  viewer.scrollTop = 0
+}
+
+function handoff(item, stage) {
+  const trace = item.shared.trace
+  if (!trace) return ''
+  const {agent,message_id} = item.shared.steps[stage]
+  const session = trace.sessions?.[agent]
+  const lookups = (trace.lookups || []).filter(query => query.agent === agent)
+  const ids = { ...session, message_id, receipt:trace.receipt }
+  const queries = lookups.map(q => {
+    const hits = q.hits.map(h => `${h.id} · score ${h.score == null ? '—' : num(h.score,5)}`)
+    return `<h4>${escapeText(q.kind)} · memory_search</h4>${pre([q.query,...hits].join('\n'))}`
+  }).join('')
+  return details(`${escapeText(report.backend)} trace · ${escapeText(agent)}`,
+    queries + '<h4>Conversation and case receipt</h4>' + pre(JSON.stringify(ids,null,2)))
+}
+function evidence() {
+  const item = cases[current]
+  const host = byId('evidence')
+  byId('tabs').querySelectorAll('button').forEach((b,n) => b.setAttribute('aria-pressed', n === tab))
+  if (tab === 0) {
+    host.innerHTML = `<div class="switch" role="group" aria-label="Agent">${item.baseline.steps.map((s,n) =>
+      `<button aria-pressed="${n===stage}">${escapeText(s.agent)}</button>`).join('')}</div><div id="stage-pair"></div>`
+    const buttons = host.querySelectorAll('button')
+    const compare = n => {
+      stage = n
+      buttons.forEach((button,k) => button.setAttribute('aria-pressed', k===n))
+      const step = arm => item[arm].steps[n]
+      byId('stage-pair').innerHTML = pair(arm => {
+        const s = step(arm)
+        const memories = (s.retrieved ?? []).map(text => pre(text)).join('')
+        return `<h3>${key(arm)} · ${num(s.prompt_tokens + s.completion_tokens)} tokens</h3>
+          <div class="dim mono">${num(s.prompt_tokens)} prompt + ${num(s.completion_tokens)} output · ${duration(s.latency_ms)}</div>
+          <h4>Agent decision · ${escapeText(s.output)}</h4>${pre(s.decision ?? s.output)}
+          <h4>Retrieved context</h4>${memories || '<p>No retrieval for this turn.</p>'}`
+      }) + handoff(item,n) + details('Compare full prompts', pair(arm => `<h3>${key(arm)}</h3>${pre(step(arm).prompt)}`))
+    }
+    buttons.forEach((b,n) => b.onclick = () => compare(n))
+    compare(stage)
+  } else if (tab === 1) {
+    host.innerHTML = details('Original CI failure',pre(item.original_failure)) + pair(arm => {
+      const r = item[arm]
+      const logs = r.attempts.map((a,i) => details(`${i+1}. Edit ${escapeText(a.id)} · ${check(a.passed)}`,pre(a.log))).join('')
+      const beforeAfter = [['Before repair',r.witness_before],['After repair',r.witness_after]]
+        .filter(([,test]) => test).map(([label,test]) => details(`${label} · ${check(test.passed)}`,pre(test.log))).join('')
+      return `<h3>${key(arm)}</h3><h4>Regression witness · ${check(r.witness_passed)}</h4>
+        ${pre(r.witness ?? 'No test selected')}${beforeAfter}<h4>Candidate test logs</h4>${logs || '<p>No edits tested.</p>'}`
+    })
+  } else {
+    host.innerHTML = details('Original module',pre(item.source)) + details('Test suite',pre(item.test_source)) +
+      '<h3>Candidate edits</h3>' + item.candidates.map(c =>
+        details(`Edit ${escapeText(c.id)}${c.id===item.expected ? ' · Expected' : ''}`,
+          `<h4>Before</h4>${pre(c.old,'removed')}<h4>After</h4>${pre(c.new,'added')}`,c.id===item.expected)).join('')
+  }
+}
+byId('tokens').onclick = () => showMetric('tokens')
+byId('latency').onclick = () => showMetric('latency_ms')
+byId('sort').onchange = list
+byId('close').onclick = () => viewer.close()
+byId('back').onclick = () => inspect(order[(order.indexOf(current) + count - 1) % count], true)
+byId('forward').onclick = () => inspect(order[(order.indexOf(current) + 1) % count], true)
+viewer.onclick = e => {
+  if (e.target !== viewer) return
+  const r = viewer.getBoundingClientRect()
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) viewer.close()
+}
+byId('export').onclick = () => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(report,null,2)], {type:'application/json'}))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'ci-memory-results.json'
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url),1000)
+}
+if (count) {
+  overview()
+  showMetric('tokens')
+  if (report.probes?.length) sensitivity(report.probes)
+  if (report.review_control?.length) reviewControl(report.review_control)
+  new ResizeObserver(chart).observe(byId('chart'))
+} else {
+  document.querySelector('.tools').remove()
+  document.querySelector('main').innerHTML =
+    '<section class="heading"><h1>CI Memory report template</h1><p>Open the generated report in the results folder to inspect a benchmark run.</p></section>'
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+{
+  "id": "batch-reports",
+  "title": "Report uploader misses final results",
+  "issue": "Send each result once, in order. Fill each upload batch up to the limit and never send an empty batch.",
+  "file": "batching.py",
+  "candidates": [
+    {
+      "id": "A",
+      "old": "range(0, len(results) - limit, limit)",
+      "new": "range(0, len(results) - limit + 1, limit)"
+    },
+    {
+      "id": "B",
+      "old": "range(0, len(results) - limit, limit)",
+      "new": "range(0, len(results) - 1, limit)"
+    },
+    {
+      "id": "C",
+      "old": "range(0, len(results) - limit, limit)",
+      "new": "range(0, len(results), limit)"
+    },
+    {
+      "id": "D",
+      "old": "range(0, len(results) - limit, limit)",
+      "new": "range(0, len(results) + 1, limit)"
+    }
+  ],
+  "expected": "C"
+}

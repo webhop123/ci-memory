@@ -1,0 +1,29 @@
+{
+  "id": "run-filters",
+  "title": "Run links lose selected filters",
+  "issue": "The run dashboard accepts ordered pairs of filter names and values. Preserve repeated names, list selections and special characters in the generated query.",
+  "file": "dashboard.py",
+  "candidates": [
+    {
+      "id": "A",
+      "old": "urlencode(dict(filters))",
+      "new": "urlencode(filters)"
+    },
+    {
+      "id": "B",
+      "old": "urlencode(dict(filters))",
+      "new": "urlencode(dict(filters), doseq=True)"
+    },
+    {
+      "id": "C",
+      "old": "urlencode(dict(filters))",
+      "new": "urlencode(filters, doseq=True)"
+    },
+    {
+      "id": "D",
+      "old": "urlencode(dict(filters))",
+      "new": "urlencode(sorted(filters), doseq=True)"
+    }
+  ],
+  "expected": "C"
+}

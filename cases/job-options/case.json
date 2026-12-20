@@ -1,0 +1,29 @@
+{
+  "id": "job-options",
+  "title": "Matrix jobs inherit settings from previous jobs",
+  "issue": "Changing the environment or steps of one job must leave the template and other jobs unchanged.",
+  "file": "job_factory.py",
+  "candidates": [
+    {
+      "id": "A",
+      "old": "copy.copy(DEFAULTS)",
+      "new": "copy.deepcopy(DEFAULTS)"
+    },
+    {
+      "id": "B",
+      "old": "copy.copy(DEFAULTS)",
+      "new": "dict(DEFAULTS, env=DEFAULTS[\"env\"].copy())"
+    },
+    {
+      "id": "C",
+      "old": "copy.copy(DEFAULTS)",
+      "new": "dict(DEFAULTS, steps=list(DEFAULTS[\"steps\"]))"
+    },
+    {
+      "id": "D",
+      "old": "copy.copy(DEFAULTS)",
+      "new": "{key: value for key, value in DEFAULTS.items()}"
+    }
+  ],
+  "expected": "A"
+}

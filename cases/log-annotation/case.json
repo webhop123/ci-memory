@@ -1,0 +1,29 @@
+{
+  "id": "log-annotation",
+  "title": "Warning text is corrupted in CI logs",
+  "issue": "Serialize warnings as one workflow command per message. Preserve literal percent sequences, carriage returns and newlines when the runner decodes the text.",
+  "file": "annotations.py",
+  "candidates": [
+    {
+      "id": "A",
+      "old": "message.replace(\"\\n\", \"%0A\")",
+      "new": "message.replace(\"\\n\", \"%0A\").replace(\"\\r\", \"%0D\").replace(\"%\", \"%25\")"
+    },
+    {
+      "id": "B",
+      "old": "message.replace(\"\\n\", \"%0A\")",
+      "new": "message.replace(\"%\", \"%25\").replace(\"\\n\", \"%0A\").replace(\"\\r\", \"%0D\")"
+    },
+    {
+      "id": "C",
+      "old": "message.replace(\"\\n\", \"%0A\")",
+      "new": "message.replace(\"%\", \"%25\").replace(\"\\r\\n\", \"%0A\").replace(\"\\n\", \"%0A\")"
+    },
+    {
+      "id": "D",
+      "old": "message.replace(\"\\n\", \"%0A\")",
+      "new": "message.replace(\"\\r\", \"%0D\").replace(\"\\n\", \"%0A\")"
+    }
+  ],
+  "expected": "B"
+}

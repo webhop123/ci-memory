@@ -1,0 +1,12 @@
+.venv/
+.runtime/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+.env*
+scratch/
+.ruff_cache/
+/results/*.zip
+/results/*.progress
+/results/*.partial
+/SUBMISSION.md

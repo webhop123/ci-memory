@@ -1,0 +1,29 @@
+{
+  "id": "job-lease",
+  "title": "Old completion messages retire active jobs",
+  "issue": "A worker reports a job name, run number and attempt number. Remove its active lease and return true only for the matching execution.",
+  "file": "leases.py",
+  "candidates": [
+    {
+      "id": "A",
+      "old": "lease and lease[0] == run",
+      "new": "lease and lease[1] == attempt"
+    },
+    {
+      "id": "B",
+      "old": "lease and lease[0] == run",
+      "new": "lease and lease <= (run, attempt)"
+    },
+    {
+      "id": "C",
+      "old": "lease and lease[0] == run",
+      "new": "lease and lease >= (run, attempt)"
+    },
+    {
+      "id": "D",
+      "old": "lease and lease[0] == run",
+      "new": "lease == (run, attempt)"
+    }
+  ],
+  "expected": "D"
+}

@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+  <title>CI Memory · Model comparison</title>
+  <style>
+    :root {
+      --paper:#f6f7f5; --ink:#18232f; --muted:#576570; --line:#dce2df;
+      --positive:#00654e; --teal:#008066; --mono:ui-monospace,"Cascadia Mono","SFMono-Regular",Consolas,monospace;
+    }
+    * { box-sizing:border-box }
+    [hidden] { display:none !important }
+    body { margin:0; display:grid; grid-template-rows:auto minmax(0,1fr); height:100vh; height:100dvh; background:var(--paper); color:var(--ink); font:15px/1.5 system-ui,sans-serif; font-variant-numeric:tabular-nums }
+    button { cursor:pointer; color:inherit; font:inherit; padding:0; background:none; border:none; touch-action:manipulation }
+    :focus-visible { outline:3px solid #2874bc; outline-offset:2px }
+    svg { flex:none; display:block }
+    p,h1,h2,h3 { margin:0 }
+    p { color:var(--muted) }
+    h1 { font-size:clamp(30px,4vw,46px); font-weight:660; letter-spacing:-.052em; line-height:1.15; margin:9px 0 12px }
+    h2 { font-size:23px; letter-spacing:-.035em; font-weight:670; line-height:1.25 }
+    .wrap { width:min(1160px,92%); margin:auto }
+    .flex { display:flex; align-items:center; justify-content:space-between; gap:12px }
+    .row { display:flex; align-items:center; gap:8px }
+    .mono { font:13px/1.5 var(--mono) }
+    .label { font:650 11px/1.5 var(--mono); color:var(--positive); text-transform:uppercase; letter-spacing:.09em }
+    .muted { color:var(--muted) }
+    header { background:var(--ink); color:white }
+    .brand { font-size:19px; font-weight:720; letter-spacing:-.045em; white-space:nowrap }
+    [role=tablist] { display:flex; gap:24px }
+    [role=tab] { color:#c6cfd7; font-size:14px; font-weight:550; padding:14px 3px 13px; border-bottom:3px solid transparent }
+    [role=tab][aria-selected=true] { color:white; border-color:#70e8be }
+    [role=tab]:hover { color:white }
+    [role=tab]:focus-visible { outline:2px solid #70e8be; outline-offset:-4px }
+    [role=tabpanel] { min-height:0; overflow:auto }
+    [role=tabpanel]:focus-visible { outline-offset:-3px }
+    iframe { display:block; width:100%; height:100%; border:0; background:white }
+    .intro { margin:34px 0 23px }
+    .intro p { max-width:87ch; font-size:16px; line-height:1.55 }
+    .panel { border:1px solid #d3dbd7; border-radius:14px; background:white; box-shadow:0 2px 3px #19293905; overflow:hidden }
+    .panel-title { padding:20px 26px 16px; flex-wrap:wrap }
+    .panel-title h2 { font-size:20px }
+    .legend { gap:18px; font-size:13px; font-weight:540; color:var(--muted) }
+    .hit,.miss { display:inline-grid; place-items:center; font-weight:630; border-radius:5px; font-size:14px }
+    .hit { background:var(--teal); color:white }
+    .miss { background:#edf0f3; color:#54667d }
+    .legend i { width:18px; height:18px; font-style:normal; border-radius:4px; font-size:12px }
+    .matrix { display:grid; align-items:center; grid-template-columns:10% 13% minmax(0,1fr) 11% 12%; padding:14px 26px; gap:7px 10px; border-top:1px solid var(--line) }
+    .matrix-head { color:var(--muted); background:#f7f9f8; font-size:12px; font-weight:590; padding-block:9px }
+    .matrix-head .strip { font:12px var(--mono) }
+    .strip { display:grid; grid-template-columns:repeat(var(--n),minmax(0,1fr)); gap:6px; text-align:center }
+    .strip span { min-width:0 }
+    .strip :is(.hit,.miss) { height:29px }
+    .matrix b { font-size:21px; font-weight:650; letter-spacing:-.035em; grid-area:1 / 1 / 3 / 2 }
+    .right { text-align:right }
+    .both { grid-area:1 / 5 / 3 / 6; text-align:right; font-size:20px; font-weight:640; letter-spacing:-.025em }
+    .both small,.mobile { display:none }
+    .mark-order { font:14px var(--mono); color:var(--muted); letter-spacing:.12em }
+    .note { padding:14px 26px; font-size:13px; border-top:1px solid var(--line) }
+    .section { margin:32px 0 15px }
+    .section p { font-size:14px; margin-top:5px }
+    table { border-collapse:collapse; width:100%; font-size:14px; text-align:left }
+    td,th { padding:13px 15px; border-bottom:1px solid var(--line) }
+    th { font-weight:590; font-size:12px; color:var(--muted); background:#f7f9f8 }
+    td:first-child,th:first-child { padding-left:26px; width:1%; color:var(--muted) }
+    td:last-child,th:last-child { width:1%; padding-right:26px }
+    tbody tr:last-child td { border:none }
+    tbody tr { cursor:pointer }
+    tbody tr:is(:hover,:focus-within) { background:#f1f8f5 }
+    td button { text-align:left; font-size:14px; font-weight:580; letter-spacing:-.01em }
+    td button:hover { color:var(--positive) }
+    td:first-child, .answer { font:13px var(--mono) }
+    .answer { font-weight:700 }
+    .pair { display:inline-flex; align-items:center; gap:8px; white-space:nowrap }
+    .pick { color:var(--muted); font:14px/1.5 var(--mono) }
+    .correct { color:var(--positive); font-weight:bold }
+    footer { padding:20px 0 30px; color:var(--muted); font-size:13px }
+    dialog { width:min(965px,95vw); max-height:92dvh; padding:0; color:inherit; border:0; border-radius:14px; overscroll-behavior:contain; box-shadow:0 20px 80px #071d2d38 }
+    dialog::backdrop { background:#0e1e2d94 }
+    .toolbar { position:sticky; top:0; padding:11px 24px; border-bottom:1px solid var(--line); z-index:1; background:white }
+    .toolbar button { width:35px; height:34px; border:1px solid #cdd5d2; background:white; border-radius:7px; font-weight:600 }
+    .toolbar button:hover { background:#edf0ee }
+    #close { margin-left:8px; border-color:transparent }
+    .content { padding:20px 24px 24px }
+    #issue { font-size:14px; margin:7px 0 15px }
+    #decisions { display:flex; gap:9px 25px; flex-wrap:wrap; padding:10px 0; border-block:1px solid var(--line); font-size:14px }
+    .two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 24px }
+    h3 { font-size:14px; font-weight:630; margin-top:14px }
+    .correct-title { color:var(--positive) }
+    pre { font:13px/1.5 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; border-radius:6px; padding:11px; margin:7px 0; background:#f3f5f6 }
+    .before { background:#fff1ef; color:#753527 }
+    .after { background:#e9f7f1; color:#074d40 }
+    details { margin-top:15px; padding-top:12px; border-top:1px solid var(--line) }
+    summary { cursor:pointer; font-size:14px; font-weight:550 }
+    @media(max-width:900px) {
+      .matrix { padding-inline:18px; grid-template-columns:10% 11% minmax(0,1fr) 10% 12% }
+      .panel-title,.note { padding-inline:18px }
+      .strip { gap:3px }
+      .mark-order { letter-spacing:.04em }
+      td,th { padding-inline:9px }
+      td:first-child,th:first-child { padding-left:18px }
+      td:last-child,th:last-child { padding-right:18px }
+      [role=tablist] { gap:14px }
+    }
+    @media(max-width:730px) {
+      .intro { margin:23px 0 18px }
+      .intro p { font-size:14px }
+      .mobile { display:inline }
+      .brand { display:none }
+      [role=tablist] { width:100%; gap:6px; justify-content:space-between }
+      [role=tab] { font-size:clamp(10px,3vw,14px); padding-inline:0 }
+      .panel-title { padding:15px }
+      .legend { gap:11px; font-size:12px }
+      .matrix { padding:14px 15px; grid-template-columns:minmax(0,1fr) auto; gap:5px 8px }
+      .matrix-head { display:none }
+      .matrix b,.both { grid-area:auto; font-size:18px }
+      .both small { display:inline; font-size:12px; color:var(--muted); font-weight:500 }
+      .strip { grid-column:1/-1; margin-bottom:5px }
+      .strip:last-of-type { margin-bottom:0 }
+      .mark-order { font-size:12px }
+      .right { grid-column:2; grid-row:var(--row); font-size:13px }
+      .note { padding:12px 15px }
+      table,tbody { display:block }
+      thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+      tbody tr { display:grid; grid-template-columns:1fr 1fr; padding:13px 15px; gap:6px; border-bottom:1px solid var(--line) }
+      tbody tr:last-child { border:none }
+      td,td:first-child,td:last-child { padding:0; width:auto; border:0 }
+      td:nth-child(2) { grid-column:1/-1 }
+      td:nth-child(3) { grid-area:1 / 2; text-align:right }
+      td:last-child { display:none }
+      td[data-label]::before { content:attr(data-label); font:12px/1.5 system-ui,sans-serif; margin-right:8px; color:var(--muted) }
+      .pair { gap:5px }
+      .pick { font-size:13px }
+      .two { grid-template-columns:1fr; gap:4px }
+      dialog { width:100vw; max-width:100vw; height:100dvh; max-height:100dvh; border-radius:0 }
+      .toolbar,.content { padding:14px }
+      .toolbar .label { letter-spacing:.035em }
+      .toolbar .row { gap:4px }
+      h2 { font-size:21px }
+    }
+    @media(max-width:400px) {
+      .wrap { width:94% }
+      .panel-title { gap:7px }
+      .strip :is(.hit,.miss) { height:23px; border-radius:4px; font-size:12px }
+      td[data-label]::before { font-size:11px; margin-right:4px }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap flex">
+    <div class="brand row">
+      <svg viewBox="0 0 34 34" width="30" height="30" aria-hidden="true">
+        <path d="M14 8H8v18h6M20 8h6v18h-6" fill="none" stroke="white" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="m13 17 3.1 3.3 6-7" fill="none" stroke="#70e8be" stroke-width="2.7"/>
+      </svg>
+      CI Memory
+    </div>
+    <div role="tablist" aria-label="CI Memory reports">
+      <button role="tab" id="compare-tab" aria-controls="compare" aria-selected="true">Model comparison</button>
+      <button role="tab" id="original-tab" aria-controls="original" aria-selected="false" tabindex="-1">Original suite</button>
+      <button role="tab" id="advanced-tab" aria-controls="advanced" aria-selected="false" tabindex="-1">Advanced suite</button>
+    </div>
+  </div>
+</header>
+<main id="compare" role="tabpanel" aria-labelledby="compare-tab" tabindex="0">
+  <div class="wrap">
+    <section class="intro">
+      <div class="label" id="scope"></div>
+      <h1>How stable is the first choice?</h1>
+      <p id="summary"></p>
+      <noscript>Enable JavaScript to inspect the embedded comparison and benchmark reports.</noscript>
+    </section>
+    <section class="panel" aria-label="First-choice accuracy">
+      <div class="panel-title flex">
+        <h2>First-choice accuracy</h2>
+        <div class="row legend">
+          <span class="row"><i class="hit">✓</i> Correct</span>
+          <span class="row"><i class="miss">×</i> Miss</span>
+        </div>
+      </div>
+      <div id="matrix"></div>
+      <p class="note" id="scope-note"></p>
+    </section>
+    <section>
+      <div class="section">
+        <h2>Choices by case</h2>
+        <p>Each arrow shows the original pick and the pick after rotation, both in original edit IDs. Select a case to inspect the alternatives.</p>
+      </div>
+      <div class="panel">
+        <table aria-label="Chosen edits in original and rotated prompts">
+          <thead><tr><th scope="col">#</th><th scope="col">CI failure</th><th scope="col">Answer key</th>
+            <th scope="col">0.5B picks</th><th scope="col">1.5B picks</th><th scope="col"></th></tr></thead>
+          <tbody id="choices"></tbody>
+        </table>
+      </div>
+    </section>
+    <footer>These scores describe a fixed set of edit choices. Open either suite for its own full pipeline measurements, retries and test evidence.</footer>
+  </div>
+</main>
+<section id="original" role="tabpanel" aria-labelledby="original-tab" hidden>
+  <iframe sandbox="allow-scripts allow-downloads" title="Original suite dashboard"></iframe>
+</section>
+<section id="advanced" role="tabpanel" aria-labelledby="advanced-tab" hidden>
+  <iframe sandbox="allow-scripts allow-downloads" title="Advanced suite dashboard"></iframe>
+</section>
+<dialog id="case" aria-labelledby="title">
+  <div class="toolbar flex">
+    <div class="label" id="position"></div>
+    <div class="row">
+      <button id="previous" title="Previous case" aria-label="Previous case">←</button>
+      <button id="next" title="Next case" aria-label="Next case">→</button>
+      <button id="close" title="Close case" aria-label="Close case" autofocus>×</button>
+    </div>
+  </div>
+  <div class="content">
+    <h2 id="title"></h2>
+    <p id="issue"></p>
+    <div id="decisions"></div>
+    <div class="two" id="edits"></div>
+    <details id="prompts">
+      <summary>Inspect the two Repair prompts</summary>
+      <div class="two" id="questions"></div>
+    </details>
+  </div>
+</dialog>
+<script type="application/json" id="data">__CI_COMPARISON_JSON__</script>
+<script>
+'use strict'
+const el = id => document.getElementById(id)
+const text = value => String(value).replace(/[&<>"']/g, ch => ({
+  '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+})[ch])
+const raw = el('data').textContent.trim()
+const data = raw.startsWith('{') ? JSON.parse(raw) : null
+const rows = data?.original || []
+const count = rows.length
+const number = i => String(i+1).padStart(2,'0')
+const index = records => new Map(records.map(r => [r.id,r]))
+const labels = ['0.5B','1.5B']
+const tabs = [...document.querySelectorAll('[role=tab]')]
+
+// Only the two supplied offline reports are embedded. Keep their scripts isolated.
+function selectTab(active) {
+  tabs.forEach(tab => {
+    const on = tab === active
+    const panel = el(tab.getAttribute('aria-controls'))
+    panel.hidden = !on
+    tab.setAttribute('aria-selected',String(on))
+    tab.tabIndex = on ? 0 : -1
+    const frame = panel.querySelector('iframe')
+    if (on && frame && !frame.hasAttribute('srcdoc')) {
+      // A srcdoc inherits the parent's base URL. Keep fragment links in the report
+      // and let the sandbox manage focus when the case dialog opens.
+      frame.srcdoc = data[panel.id+'_html'].replace(' autofocus>', '>').replaceAll('href="#','href="about:srcdoc#')
+    }
+  })
+  document.title = 'CI Memory · ' + active.textContent
+  active.focus()
+}
+tabs.forEach((tab,i) => {
+  tab.onclick = () => selectTab(tab)
+  tab.onkeydown = event => {
+    const options = {ArrowRight:i+1, ArrowLeft:i-1, Home:0, End:tabs.length-1}
+    if (!Object.hasOwn(options,event.key)) return
+    event.preventDefault()
+    selectTab(tabs[(options[event.key]+tabs.length)%tabs.length])
+  }
+})
+
+function align() {
+  const smallRotated = index(data.small_rotated)
+  const large = index(data.large)
+  const largeRotated = index(data.large_rotated)
+  return rows.map(item => {
+    const repair = item.shared.steps[1]
+    const first = {...repair, mapped:repair.output, order:'ABCD'}
+    return {item, models:[[first,smallRotated.get(item.id)],[large.get(item.id),largeRotated.get(item.id)]]}
+  })
+}
+
+function draw(cases) {
+  el('scope').textContent = `Meko Repair · Original suite · ${count} cases`
+  el('summary').textContent =
+    `We kept the same ${count} saved Meko handoffs and compared two sizes of Qwen2.5-Coder-Instruct. Each model picked one of four edits, first in the original order and then with the choices rotated.`
+  el('scope-note').textContent =
+    'Each column is one case. “Both orders” counts cases with two correct picks. The 0.5B original picks come from the recorded run. The other three sets replay only Repair with frozen context. Scores exclude retries and the advanced suite.'
+  const matrix = el('matrix')
+  matrix.style.setProperty('--n',count)
+  const keys = cases.map((_,i) => `<span>${number(i)}</span>`).join('')
+  const heading = `<div class="matrix matrix-head"><span>Model</span><span>Edit order</span>
+    <div class="strip">${keys}</div><span class="right">Correct</span><span class="right">Both orders</span></div>`
+  matrix.innerHTML = heading + labels.map((model,k) => {
+    const both = cases.filter(({item,models}) => models[k].every(r => r.mapped===item.expected)).length
+    const bands = [0,1].map(j => {
+      const order = cases[0].models[k][j].order
+      const hits = cases.map(({item,models}) => models[k][j].mapped === item.expected)
+      const cells = hits.map((hit,i) => {
+        const hint = number(i)+' · '+cases[i].item.title+(hit ? ' · Correct' : ' · Miss')
+        return `<span class="${hit ? 'hit' : 'miss'}" title="${text(hint)}" aria-label="${text(hint)}">${hit ? '✓' : '×'}</span>`
+      }).join('')
+      return `<span class="mark-order">${text(order)}</span><div class="strip">${cells}</div>
+        <span class="right" style="--row:${j===0?2:4}">${hits.filter(Boolean).length}/${count}<span class="mobile"> correct</span></span>`
+    }).join('')
+    return `<div class="matrix"><b>${model}</b><span class="both"><small>Both orders </small>${both}/${count}</span>${bands}</div>`
+  }).join('')
+  el('choices').innerHTML = cases.map(({item,models},i) => {
+    const modelsHtml = models.map((pair,k) => {
+      const edits = pair.map(result => {
+        const hit = result.mapped === item.expected
+        return `<span class="pick ${hit?'correct':''}">${text(result.mapped)} ${hit?'✓':'×'}</span>`
+      })
+      return `<td data-label="${labels[k]}"><span class="pair">${edits.join('<span class="muted">→</span>')}</span></td>`
+    }).join('')
+    return `<tr><td>${number(i)}</td><td><button aria-haspopup="dialog">${text(item.title)}</button></td>
+      <td class="answer" data-label="Key">${text(item.expected)}</td>${modelsHtml}<td class="muted" aria-hidden="true">›</td></tr>`
+  }).join('')
+  const modal = el('case')
+  let current = 0
+  function inspect(i) {
+    current = (i+count)%count
+    const {item,models} = cases[current]
+    el('position').textContent = `Case ${number(current)} / ${count} · Key ${item.expected}`
+    el('title').textContent = item.title
+    el('issue').textContent = item.issue
+    el('decisions').innerHTML = models.map(([original,rotated],k) =>
+      `<span><b>${labels[k]}</b> · Original ${text(original.output)} · Rotated ${text(rotated.output)} (edit ${text(rotated.mapped)})</span>`).join('')
+    el('edits').innerHTML = item.candidates.map(c => {
+      const answer = c.id === item.expected
+      return `<div><h3 class="${answer?'correct-title':''}">Edit ${text(c.id)}${answer ? ' · Expected' : ''}</h3>
+        <pre class="before">${text(c.old)}</pre><pre class="after">${text(c.new)}</pre></div>`
+    }).join('')
+    el('prompts').open = false
+    el('questions').innerHTML = models[0].map((r,j) =>
+      `<div><h3>${j ? 'Rotated' : 'Original'} · ${text(r.order)}</h3><pre>${text(r.prompt)}</pre></div>`).join('')
+    if (!modal.open) modal.showModal()
+    modal.scrollTop = 0
+  }
+  el('choices').querySelectorAll('tr').forEach((tr,i) => tr.onclick = () => inspect(i))
+  el('previous').onclick = () => inspect(current-1)
+  el('next').onclick = () => inspect(current+1)
+  el('close').onclick = () => modal.close()
+  modal.onclick = e => {
+    if (e.target !== modal) return
+    const r = modal.getBoundingClientRect()
+    if (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) modal.close()
+  }
+}
+
+if (count) draw(align())
+else {
+  el('compare').innerHTML = '<div class="wrap"><h1>CI Memory comparison template</h1><p>Open the generated comparison in the results folder.</p></div>'
+  tabs.forEach(tab => tab.disabled = true)
+}
+</script>
+</body>
+</html>

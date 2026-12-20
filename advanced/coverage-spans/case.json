@@ -1,0 +1,29 @@
+{
+  "id": "coverage-spans",
+  "title": "Parallel stages inflate runner usage",
+  "issue": "Compute total busy time across unordered half-open intervals of nonnegative ticks. Overlaps count once even when shorter stages finish early.",
+  "file": "usage.py",
+  "candidates": [
+    {
+      "id": "A",
+      "old": "end = stop",
+      "new": "end = stop if start >= end else end"
+    },
+    {
+      "id": "B",
+      "old": "end = stop",
+      "new": "end = max(end, stop - 1)"
+    },
+    {
+      "id": "C",
+      "old": "end = stop",
+      "new": "end = max(start, end) + stop - start"
+    },
+    {
+      "id": "D",
+      "old": "end = stop",
+      "new": "end = max(end, stop)"
+    }
+  ],
+  "expected": "D"
+}
